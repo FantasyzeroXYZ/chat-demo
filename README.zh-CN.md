@@ -4,14 +4,14 @@
 
 基于 DeepSeek API 的静态聊天示例。无需应用后端，浏览器直接请求配置的 API 服务。
 
-点击 [在线体验](https://deepseek-ai.github.io/chat-demo/) 即可使用，也可以前往 [Releases](https://github.com/deepseek-ai/deepseek-chat-demo/releases) 下载压缩包，解压后双击 `index.html` 在本地使用，无需安装或构建。首次使用时，请在设置中填写 API Key。
+仓库开启 GitHub Pages 后可点击 [在线体验](https://fantasyzeroxyz.github.io/chat-demo/) 使用，也可以前往 [Releases](https://github.com/FantasyzeroXYZ/chat-demo/releases) 下载压缩包，解压后双击 `index.html` 在本地使用，无需安装或构建。首次使用时，请在设置中填写 API Key。
 
 ## 运行
 
 准备 Node.js 22.12+ 和 pnpm：
 
 ```sh
-git clone https://github.com/deepseek-ai/chat-demo.git
+git clone https://github.com/FantasyzeroXYZ/chat-demo.git
 cd chat-demo
 pnpm install
 pnpm dev
@@ -69,6 +69,16 @@ src/
     speech/            录音与朗读
   utils/               通用工具
 ```
+
+## 分支与部署
+
+| 分支     | 用途                                                         |
+| -------- | ------------------------------------------------------------ |
+| `main`   | 稳定版本基线，不直接提交日常改动                             |
+| `dev`    | 主要开发分支，日常改动在此提交                               |
+| `deploy` | 部署分支；推送该分支会触发 GitHub Actions 构建并发布到 Pages |
+
+[pages.yml](.github/workflows/pages.yml) 监听 `deploy` 分支的推送和手动触发。准备发布时先把 `dev` 的改动合并到 `deploy`；`main` 仅在明确发布版本时合并。
 
 ## 许可证
 
