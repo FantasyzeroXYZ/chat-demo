@@ -186,7 +186,7 @@ export const en = {
   lanMultiTtsTitle: 'MultiTTS speech',
   lanCorsMultiTtsHint: 'The static page connects directly to the local service; allow this page origin in MultiTTS CORS settings.',
   lanAnkiTitle: 'AnkiConnect cards',
-  lanCorsAnkiHint: 'Connects directly to local AnkiConnect; add this site to webCorsOriginList (or the CORS Host in AnkiConnectAndroid).',
+  lanCorsAnkiHint: 'Connects directly to local AnkiConnect; click Yes on Anki’s first-connection dialog to allow this site (if denied, add it to webCorsOriginList in the add-on config).',
   lanAddress: 'Service address',
   lanHost: 'Host',
   lanPort: 'Port',

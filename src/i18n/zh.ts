@@ -177,7 +177,7 @@ export const zh = {
   lanMultiTtsTitle: 'MultiTTS 语音合成',
   lanCorsMultiTtsHint: '静态页面直连本机服务；请在 MultiTTS 设置中允许当前页面来源的跨域请求。',
   lanAnkiTitle: 'AnkiConnect 制卡',
-  lanCorsAnkiHint: '直连本机 AnkiConnect；请在插件配置的 webCorsOriginList 中加入本站地址（安卓端在 AnkiConnectAndroid 的 CORS Host 中填写）。',
+  lanCorsAnkiHint: '直连本机 AnkiConnect；首次连接时 Anki 会弹窗询问，点 Yes 即自动放行本站（若曾点 No，再到插件配置的 webCorsOriginList 中手动加入本站地址）。',
   lanAddress: '服务地址',
   lanHost: '主机地址',
   lanPort: '端口',

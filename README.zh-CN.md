@@ -37,7 +37,9 @@ pnpm build
 - 朗读可切换为局域网 MultiTTS（分句流式播放、自动朗读），上下文占用显示与手动压缩，会话级回答风格预设，提示词管理、虚拟输入键盘与手柄导航。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
 
-Anki 制卡与 MultiTTS 朗读由静态页面**直连本机服务**（`http://127.0.0.1:8765` / `:8774`，地址可在设置中修改），无需开发服务器代理，静态部署后同样可用。需在服务端放行页面来源：桌面端在 AnkiConnect 插件配置的 `webCorsOriginList` 中加入本站地址（如 `https://fantasyzeroxyz.github.io`），并在 MultiTTS 设置中允许该来源的跨域请求；安卓端在 [AnkiConnectAndroid](https://github.com/KamWithK/AnkiConnectAndroid) 的 CORS Host 中填写本站地址。手机浏览器中的 `127.0.0.1` 指向手机本机，若服务运行在电脑上请填电脑的局域网 IP。
+Anki 制卡与 MultiTTS 朗读由静态页面**直连本机服务**（`http://127.0.0.1:8765` / `:8774`，地址可在设置中修改），无需开发服务器代理，静态部署后同样可用。
+
+AnkiConnect 通常无需改配置：首次连接时 Anki 会弹出 **"A website wants to access to Anki"** 对话框，点 **Yes** 即自动把本站地址写入白名单，之后不再询问。若当时点了 No（尤其勾选了忽略后续请求），再去 AnkiConnect 插件配置的 `webCorsOriginList` 中手动加入本站地址即可。MultiTTS 需在自身设置中允许本站来源的跨域请求；安卓端在 [AnkiConnectAndroid](https://github.com/KamWithK/AnkiConnectAndroid) 的 CORS Host 中填写本站地址。手机浏览器中的 `127.0.0.1` 指向手机本机，若服务运行在电脑上请填电脑的局域网 IP。
 
 ## 数据
 
