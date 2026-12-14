@@ -4,8 +4,6 @@ import {
   IconCardOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
-  IconFollowsystemOutline16,
-  IconLightOutline16,
   IconLoadingOutline16,
   IconPlayMediaOutline16,
   IconSettingsOutline16,

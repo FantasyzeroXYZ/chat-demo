@@ -58,7 +58,7 @@ export const AlphaTabScore = memo(function AlphaTabScore({
         apiRef.current = api
         // DEBUG
         ;((window as unknown as Record<string, unknown>).__atApis as unknown[]) ??= []
-        ;(window as unknown as Record<string, unknown>).__atApis.push(api)
+        ;(window as unknown as Record<string, unknown[]>).__atApis.push(api)
         controlsRef.current?.({
           play: () => {
             // PlayerState.Playing = 1
