@@ -37,7 +37,7 @@ The output is written to `dist/`. Deploy it to a static web server or open `dist
 - Optional LAN MultiTTS read-aloud with streaming sentences and auto-read, context usage display with manual compaction, per-session reply styles, prompt management, a virtual keyboard, and gamepad navigation.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
 
-Anki card creation and MultiTTS read-aloud rely on the dev server's `/__lan/*` same-origin proxy (see [rspack.config.ts](rspack.config.ts)) and work only with `pnpm dev`. On static hosting or `file://` they cannot reach LAN services; other features are unaffected.
+Anki card creation and MultiTTS read-aloud connect **directly to local services** from the static page (`http://127.0.0.1:8765` / `:8774`, configurable in Settings); no dev-server proxy is needed, so they also work after static deployment. Allow the page origin on the services: add this site (e.g. `https://fantasyzeroxyz.github.io`) to AnkiConnect's `webCorsOriginList` on desktop and allow the origin in MultiTTS CORS settings; on Android, set it as the CORS Host in [AnkiConnectAndroid](https://github.com/KamWithK/AnkiConnectAndroid). On a phone, `127.0.0.1` means the phone itself—use the computer's LAN IP if the service runs on the computer.
 
 ## Data and storage
 

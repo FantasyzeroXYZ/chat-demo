@@ -37,7 +37,7 @@ pnpm build
 - 朗读可切换为局域网 MultiTTS（分句流式播放、自动朗读），上下文占用显示与手动压缩，会话级回答风格预设，提示词管理、虚拟输入键盘与手柄导航。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
 
-Anki 制卡与 MultiTTS 朗读依托开发服务器的 `/__lan/*` 同源代理（见 [rspack.config.ts](rspack.config.ts)），仅在 `pnpm dev` 下可用；部署到静态托管或 `file://` 打开时这两项无法连接局域网服务，其余功能不受影响。
+Anki 制卡与 MultiTTS 朗读由静态页面**直连本机服务**（`http://127.0.0.1:8765` / `:8774`，地址可在设置中修改），无需开发服务器代理，静态部署后同样可用。需在服务端放行页面来源：桌面端在 AnkiConnect 插件配置的 `webCorsOriginList` 中加入本站地址（如 `https://fantasyzeroxyz.github.io`），并在 MultiTTS 设置中允许该来源的跨域请求；安卓端在 [AnkiConnectAndroid](https://github.com/KamWithK/AnkiConnectAndroid) 的 CORS Host 中填写本站地址。手机浏览器中的 `127.0.0.1` 指向手机本机，若服务运行在电脑上请填电脑的局域网 IP。
 
 ## 数据
 

@@ -16,7 +16,7 @@ export const ankiInvoke = async <T>(
   target: LanTarget,
   signal?: AbortSignal
 ): Promise<T> => {
-  const response = await lanFetch('/anki', target, {
+  const response = await lanFetch('/', target, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action, version: 6, params: params ?? {} }),

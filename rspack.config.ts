@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs'
-import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from '@rspack/cli'
@@ -15,105 +14,6 @@ const { version } = JSON.parse(
 const cssLoader = {
   loader: 'builtin:lightningcss-loader',
   options: { targets },
-}
-
-/**
- * 局域网服务代理：/__lan/multitts/* 转发到 MultiTTS，/__lan/anki 转发到 AnkiConnect。
- * 目标地址由 x-lan-target 头（host:port）指定。转发请求由 Node 发出、不带浏览器 Origin，
- * 因此 MultiTTS 无需 CORS 响应头，AnkiConnect 也无需把页面加入 webCorsOriginList。
- */
-const LAN_PREFIX = '/__lan'
-const LAN_TARGET = 'x-lan-target'
-const LAN_CLIENT = 'x-lan-client'
-
-const isLoopback = (host: string) => /^(127\.0\.0\.1|localhost|::1)$/i.test(host)
-
-const lanProxy = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-  const url = new URL(req.url ?? '/', 'http://localhost')
-  if (!url.pathname.startsWith(`${LAN_PREFIX}/`)) {
-    next()
-    return
-  }
-  const header = req.headers[LAN_TARGET]
-  const target = Array.isArray(header) ? header[0] : header
-  // host 允许主机名、IPv4 与带方括号的 IPv6（客户端对 IPv6 统一加方括号）
-  const parsedTarget = /^(\[[\w:.%-]+\]|[\w.%-]+):(\d{1,5})$/.exec(target ?? '')
-  if (!parsedTarget) {
-    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' })
-    res.end('invalid lan target')
-    return
-  }
-  let upstreamPath: string
-  if (url.pathname.startsWith(`${LAN_PREFIX}/multitts/`)) {
-    upstreamPath = url.pathname.slice(`${LAN_PREFIX}/multitts`.length) + url.search
-  } else if (url.pathname === `${LAN_PREFIX}/anki`) {
-    upstreamPath = '/'
-  } else {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
-    res.end('unknown lan route')
-    return
-  }
-  void (async () => {
-    const headers: Record<string, string> = {}
-    const contentType = req.headers['content-type']
-    if (typeof contentType === 'string') {
-      headers['Content-Type'] = contentType
-    }
-    const chunks: Uint8Array[] = []
-    for await (const chunk of req) {
-      chunks.push(new Uint8Array(chunk))
-    }
-    const total = chunks.reduce((sum, part) => sum + part.length, 0)
-    const body = new Uint8Array(total)
-    let offset = 0
-    for (const part of chunks) {
-      body.set(part, offset)
-      offset += part.length
-    }
-    const method = req.method ?? 'GET'
-    const rawHost = parsedTarget[1].replace(/^\[|\]$/g, '')
-    const port = parsedTarget[2]
-    let host = rawHost
-    // 局域网客户端（手机）填 127.0.0.1 时指的是客户端本机，而非 dev server 所在机器
-    if (req.headers[LAN_CLIENT] === '1') {
-      const remote = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '')
-      if (remote && !isLoopback(remote)) {
-        host = remote
-      }
-    }
-    const authority = host.includes(':') ? `[${host}]` : host
-    const upstream = await fetch(`http://${authority}:${port}${upstreamPath}`, {
-      method,
-      headers,
-      body: method === 'GET' || method === 'HEAD' ? undefined : body,
-      signal: AbortSignal.timeout(20000),
-    })
-    res.writeHead(upstream.status, {
-      'Content-Type': upstream.headers.get('content-type') ?? 'application/octet-stream',
-      'Cache-Control': 'no-store',
-      'X-Lan-Resolved-Target': `${authority}:${port}`,
-    })
-    if (!upstream.body) {
-      res.end()
-      return
-    }
-    const reader = upstream.body.getReader()
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) {
-        break
-      }
-      res.write(value)
-    }
-    res.end()
-  })().catch((error: unknown) => {
-    if (res.headersSent) {
-      res.end()
-      return
-    }
-    res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' })
-    res.end(`lan proxy: ${error instanceof Error ? error.message : String(error)}`)
-  })
 }
 
 type ConfigOptions = {
@@ -239,11 +139,6 @@ export const createConfig = ({
     // 监听所有网卡，局域网设备可通过 http://<本机IP>:8090 访问
     host: '0.0.0.0',
     allowedHosts: 'all',
-    // 同源转发 MultiTTS / AnkiConnect，避开 CORS 与 Origin 白名单
-    setupMiddlewares: (middlewares) => {
-      middlewares.unshift({ name: 'lan-proxy', middleware: lanProxy })
-      return middlewares
-    },
     ...devServer,
   },
 })

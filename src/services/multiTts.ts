@@ -28,7 +28,7 @@ export const fetchMultiTtsVoices = async (
   target: LanTarget,
   signal?: AbortSignal
 ): Promise<MultiTtsVoice[]> => {
-  const response = await lanFetch('/multitts/voices', target, { signal })
+  const response = await lanFetch('/voices', target, { signal })
   let raw: unknown
   try {
     raw = await response.json()
@@ -87,7 +87,7 @@ export const synthesizeMultiTts = async (
   if (options.voice) {
     params.set('voice', options.voice)
   }
-  const response = await lanFetch(`/multitts/forward?${params.toString()}`, target, { signal })
+  const response = await lanFetch(`/forward?${params.toString()}`, target, { signal })
   const blob = await response.blob()
   if (blob.size === 0) {
     throw new LanServiceError('empty audio')

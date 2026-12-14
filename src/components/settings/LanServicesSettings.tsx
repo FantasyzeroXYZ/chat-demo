@@ -268,6 +268,7 @@ export const TtsSettings = () => {
           </SettingRow>
 
           <div className={styles.lanGroup}>{t('lanMultiTtsTitle')}</div>
+          <div className={styles.ruleHint}>{t('lanCorsMultiTtsHint')}</div>
           <SettingRow label={t('lanAddress')} className={styles.stackCell}>
             <div className={styles.lanInputs}>
               <div className={clsx(styles.apiKeyInput, styles.lanHost)}>
@@ -433,6 +434,7 @@ export const AnkiSettings = () => {
 
   return (
     <>
+      <div className={styles.ruleHint}>{t('lanCorsAnkiHint')}</div>
       <SettingRow
         label={t('lanAnkiTitle')}
         className={styles.stackCell}
