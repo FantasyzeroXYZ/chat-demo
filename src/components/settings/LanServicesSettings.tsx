@@ -10,10 +10,10 @@ import {
 import { synthesize, TTS_SAMPLE_RATE } from '../../services/api/speech.js'
 import { CARD_SLOTS, type CardSlot } from '../../services/cardRules.js'
 import { wavFromPcm } from '../../services/cardMedia.js'
-import { lanErrorDetail } from '../../services/lan.js'
+import { LanServiceError, lanErrorDetail } from '../../services/lan.js'
 import {
   fetchMultiTtsVoices,
-  synthesizeMultiTts,
+  multiTtsForwardUrl,
   type MultiTtsVoice,
 } from '../../services/multiTts.js'
 import { setLan, setTtsVoice, useSettings, type LanSettings } from '../../services/settings.js'
@@ -116,37 +116,53 @@ export const TtsSettings = () => {
     void (async () => {
       try {
         const latest = useSettings.getState()
-        let blob: Blob
         if (latest.lan.ttsProvider === 'multitts') {
-          blob = await synthesizeMultiTts(
+          // 媒体标签直连 /forward，绕开 MultiTTS 转发服务缺少的 CORS 头
+          const url = multiTtsForwardUrl(
             text,
             { host: latest.lan.multiTtsHost, port: latest.lan.multiTtsPort },
             { voice: latest.lan.multiTtsVoice || undefined, volume: latest.lan.multiTtsVolume }
           )
-        } else {
-          const stream = await synthesize(
-            latest.apiKey ?? '',
-            text,
-            latest.ttsVoice,
-            AbortSignal.timeout(60_000)
-          )
-          const reader = stream.getReader()
-          const chunks: Uint8Array[] = []
-          for (;;) {
-            const { done, value } = await reader.read()
-            if (done) {
-              break
-            }
-            chunks.push(value)
+          const audio = new Audio(url)
+          testAudioRef.current = audio
+          audio.onended = () => {
+            testAudioRef.current = null
+            setTestPlaying(false)
           }
-          const pcm = new Uint8Array(chunks.reduce((sum, part) => sum + part.length, 0))
-          let offset = 0
-          for (const part of chunks) {
-            pcm.set(part, offset)
-            offset += part.length
+          audio.onerror = () => {
+            testAudioRef.current = null
+            setTestPlaying(false)
+            setTtsStatus({
+              key: 'lanFailed',
+              params: { message: lanErrorDetail(new LanServiceError('audio playback failed')) },
+              error: true,
+            })
           }
-          blob = wavFromPcm(pcm, TTS_SAMPLE_RATE)
+          await audio.play()
+          return
         }
+        const stream = await synthesize(
+          latest.apiKey ?? '',
+          text,
+          latest.ttsVoice,
+          AbortSignal.timeout(60_000)
+        )
+        const reader = stream.getReader()
+        const chunks: Uint8Array[] = []
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) {
+            break
+          }
+          chunks.push(value)
+        }
+        const pcm = new Uint8Array(chunks.reduce((sum, part) => sum + part.length, 0))
+        let offset = 0
+        for (const part of chunks) {
+          pcm.set(part, offset)
+          offset += part.length
+        }
+        const blob = wavFromPcm(pcm, TTS_SAMPLE_RATE)
         const url = URL.createObjectURL(blob)
         const audio = new Audio(url)
         testAudioRef.current = audio
@@ -313,14 +329,25 @@ export const TtsSettings = () => {
                   patch({ multiTtsCatalog: value, multiTtsVoice: nextVoice })
                 }}
               />
-              <Select
-                ariaLabel={t('lanVoice')}
-                className={styles.voiceSelect}
-                value={draft.multiTtsVoice}
-                placeholder={t('lanVoicePlaceholder')}
-                options={catalogVoices.map((voice) => ({ value: voice.id, label: voice.name }))}
-                onChange={(value) => patch({ multiTtsVoice: value })}
-              />
+              {catalogVoices.length > 0 ? (
+                <Select
+                  ariaLabel={t('lanVoice')}
+                  className={styles.voiceSelect}
+                  value={draft.multiTtsVoice}
+                  placeholder={t('lanVoicePlaceholder')}
+                  options={catalogVoices.map((voice) => ({ value: voice.id, label: voice.name }))}
+                  onChange={(value) => patch({ multiTtsVoice: value })}
+                />
+              ) : (
+                <input
+                  aria-label={t('lanVoice')}
+                  className={clsx(styles.apiKeyInput, styles.voiceSelect)}
+                  value={draft.multiTtsVoice}
+                  placeholder={t('lanVoiceManualPlaceholder')}
+                  onChange={(event) => edit({ multiTtsVoice: event.target.value })}
+                  onBlur={commit}
+                />
+              )}
               <Button
                 variant="outlined"
                 size="m"

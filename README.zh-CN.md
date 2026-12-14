@@ -39,7 +39,9 @@ pnpm build
 
 Anki 制卡与 MultiTTS 朗读由静态页面**直连本机服务**（`http://127.0.0.1:8765` / `:8774`，地址可在设置中修改），无需开发服务器代理，静态部署后同样可用。
 
-AnkiConnect 通常无需改配置：首次连接时 Anki 会弹出 **"A website wants to access to Anki"** 对话框，点 **Yes** 即自动把本站地址写入白名单，之后不再询问。若当时点了 No（尤其勾选了忽略后续请求），再去 AnkiConnect 插件配置的 `webCorsOriginList` 中手动加入本站地址即可。MultiTTS 需在自身设置中允许本站来源的跨域请求；安卓端在 [AnkiConnectAndroid](https://github.com/KamWithK/AnkiConnectAndroid) 的 CORS Host 中填写本站地址。手机浏览器中的 `127.0.0.1` 指向手机本机，若服务运行在电脑上请填电脑的局域网 IP。
+AnkiConnect 通常无需改配置：首次连接时 Anki 会弹出 **"A website wants to access to Anki"** 对话框，点 **Yes** 即自动把本站地址写入白名单，之后不再询问。若当时点了 No（尤其勾选了忽略后续请求），再去 AnkiConnect 插件配置的 `webCorsOriginList` 中手动加入本站地址即可；安卓端在 [AnkiConnectAndroid](https://github.com/KamWithK/AnkiConnectAndroid) 的 CORS Host 中填写本站地址。
+
+MultiTTS 朗读用媒体标签直连 `/forward`，**不需要服务端配置 CORS**。但它的 `/voices` 接口需要 `fetch` 读取 JSON，若服务端没有 CORS 头，发音人列表会加载失败——此时直接在设置里**手动填写发音人 ID**（如 `microsoft_zh-CN-XiaoxiaoNeural`）即可朗读。同理，制卡时"音频入卡"需要读取音频字节，静态页下会失败并自动跳过，不影响制卡本身；如需音频入卡请配置 MultiTTS 服务端返回 CORS 头。手机浏览器中的 `127.0.0.1` 指向手机本机，若服务运行在电脑上请填电脑的局域网 IP。
 
 ## 数据
 
