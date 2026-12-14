@@ -50,9 +50,18 @@ export const SessionItem = memo(function SessionItem({
   return (
     <div
       className={clsx(styles.item, active && styles.active)}
+      role="button"
+      tabIndex={0}
       onClick={() => {
         selectSession(session.id)
         closeMobileSider()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          selectSession(session.id)
+          closeMobileSider()
+        }
       }}
     >
       <div className={styles.title}>{displayTitle}</div>

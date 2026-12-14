@@ -52,3 +52,9 @@ body.change-theme *::after {
     overscroll-behavior-y: none;
   }
 }
+
+/* 手柄模式焦点环：由 useGamepad 给当前聚焦元素挂 .gamepad-ring（不依赖 :focus 伪类，避免文档无系统焦点时失效） */
+html.gamepad-focus .gamepad-ring {
+  outline: 2px solid var(--dsw-alias-brand-primary) !important;
+  outline-offset: 2px !important;
+}

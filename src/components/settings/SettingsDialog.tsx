@@ -1,11 +1,10 @@
 import clsx from 'clsx'
 import { useRef, useState, type ReactNode } from 'react'
 import {
-  IconDarkOutline16,
+  IconCardOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
-  IconFollowsystemOutline16,
-  IconLightOutline16,
+  IconPlayMediaOutline16,
   IconSettingsOutline16,
   IconUploadOutline14,
 } from '../base/icons.js'
@@ -17,27 +16,31 @@ import {
 } from '../../services/chat/backup.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { useChatStore } from '../../services/chat/store.js'
-import { regionCodes, getRegionName, provinces } from '../../services/location.js'
+import { DEFAULT_SYSTEM_PROMPT } from '../../services/chat/prompts.js'
 import {
-  isChineseBrowser,
   setLocale,
-  setLocation,
+  setGamepadEnabled,
+  setRenderEnabled,
+  setRenderFormat,
+  setSystemPrompt,
   setThemePreference,
-  setTtsVoice,
   useSettings,
+  type RenderFormat,
   type ThemePreference,
 } from '../../services/settings.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
+import { Toggle } from '../base/Toggle.js'
 import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
+import { AnkiSettings, TtsSettings } from './LanServicesSettings.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）与「数据管理」（API Key、导入、导出、删除）。
+ * 设置弹窗：分「通用设置」（主题、语言）、「数据管理」、「TTS 设置」与「Anki 设置」。
  * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
  */
 export const SettingsDialog = () => {
@@ -52,6 +55,16 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     icon: <IconSettingsOutline16 />,
   },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
+  {
+    value: 'tts',
+    label: 'settingDialogAsideTtsOptionLabel',
+    icon: <IconPlayMediaOutline16 />,
+  },
+  {
+    value: 'anki',
+    label: 'settingDialogAsideAnkiOptionLabel',
+    icon: <IconCardOutline16 />,
+  },
 ]
 
 const SettingsContent = () => {
@@ -98,10 +111,12 @@ const SettingsContent = () => {
             <>
               <ThemeSetting />
               <LocaleSetting />
-              <TtsVoiceSetting />
-              <LocationSetting />
+              <RenderEnabledSetting />
+              <RenderFormatSettings />
+              <GamepadSetting />
+              <SystemPromptSetting />
             </>
-          ) : (
+          ) : section === 'data' ? (
             <>
               <ApiKeyField editor={apiKeyEditor} />
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
@@ -123,6 +138,10 @@ const SettingsContent = () => {
               />
               {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
             </>
+          ) : section === 'tts' ? (
+            <TtsSettings />
+          ) : (
+            <AnkiSettings />
           )}
         </div>
       </Modal>
@@ -205,70 +224,6 @@ const useHistoryDelete = () => {
   }
 }
 
-const LocationSetting = () => {
-  const t = useTranslate()
-  const locale = useSettings((state) => state.locale)
-  const location = useSettings((state) => state.location)
-  const province =
-    location?.region === 'CN'
-      ? provinces.find((item) => item.code === location.province)
-      : undefined
-
-  return (
-    <SettingCell
-      label={t('settingsLocation')}
-      status={null}
-      className={styles.locationCell}
-      action={
-        <div className={styles.locationSelectors}>
-          {isChineseBrowser() ? (
-            <>
-              <Select
-                ariaLabel={t('settingsLocationProvince')}
-                className={styles.provinceSelect}
-                value={province?.code ?? ''}
-                placeholder={t('settingsLocationProvince')}
-                options={provinces.map((item) => ({ value: item.code, label: item.name }))}
-                onChange={(value) => {
-                  if (value !== province?.code) {
-                    setLocation({ region: 'CN', province: value })
-                  }
-                }}
-              />
-              <Select
-                ariaLabel={t('settingsLocationCity')}
-                className={styles.citySelect}
-                value={province ? (location?.city ?? '') : ''}
-                disabled={!province?.cities.length}
-                placeholder={t('settingsLocationCity')}
-                options={
-                  province?.cities.map((item) => ({ value: item.code, label: item.name })) ?? []
-                }
-                onChange={(value) => {
-                  if (province) {
-                    setLocation({ region: 'CN', province: province.code, city: value })
-                  }
-                }}
-              />
-            </>
-          ) : (
-            <Select
-              ariaLabel={t('settingsLocationRegion')}
-              className={styles.regionSelect}
-              value={location?.region ?? ''}
-              placeholder={t('settingsLocationRegion')}
-              options={regionCodes
-                .map((code) => ({ value: code, label: getRegionName(code, locale) }))
-                .sort((a, b) => a.label.localeCompare(b.label, locale))}
-              onChange={(value) => setLocation({ region: value })}
-            />
-          )}
-        </div>
-      }
-    />
-  )
-}
-
 const LocaleSetting = () => {
   const t = useTranslate()
   const locale = useSettings((state) => state.locale)
@@ -291,26 +246,140 @@ const LocaleSetting = () => {
   )
 }
 
-/** 朗读音色：stella（海星，女声）/ tide（暗潮，男声） */
-const TtsVoiceSetting = () => {
+/** 可视化渲染：各格式独立开关，仅开启的格式会注入输出规范 */
+const RENDER_FORMAT_LABELS: {
+  format: RenderFormat
+  labelKey:
+    | 'renderFormatP5'
+    | 'renderFormatD3'
+    | 'renderFormatEcharts'
+    | 'renderFormatThree'
+    | 'renderFormatPaper'
+    | 'renderFormatJscad'
+    | 'renderFormatMathjs'
+    | 'renderFormatMusic'
+    | 'renderFormatGeometry'
+}[] = [
+  { format: 'p5', labelKey: 'renderFormatP5' },
+  { format: 'd3', labelKey: 'renderFormatD3' },
+  { format: 'echarts', labelKey: 'renderFormatEcharts' },
+  { format: 'three', labelKey: 'renderFormatThree' },
+  { format: 'paper', labelKey: 'renderFormatPaper' },
+  { format: 'jscad', labelKey: 'renderFormatJscad' },
+  { format: 'mathjs', labelKey: 'renderFormatMathjs' },
+  { format: 'abc', labelKey: 'renderFormatMusic' },
+  { format: 'jsxgraph', labelKey: 'renderFormatGeometry' },
+]
+
+/** 可视化渲染总开关：关闭时六格式行隐藏且不注入规范 */
+const RenderEnabledSetting = () => {
   const t = useTranslate()
-  const ttsVoice = useSettings((state) => state.ttsVoice)
+  const renderEnabled = useSettings((state) => state.renderEnabled)
   return (
     <SettingCell
-      label={t('settingsTtsVoice')}
+      label={t('renderEnabledLabel')}
+      description={t('renderEnabledDesc')}
       status={null}
       action={
-        <Select
-          ariaLabel={t('settingsTtsVoice')}
-          value={ttsVoice}
-          options={[
-            { value: 'stella', label: t('settingsTtsVoiceStella') },
-            { value: 'tide', label: t('settingsTtsVoiceTide') },
-          ]}
-          onChange={setTtsVoice}
+        <Toggle
+          checked={renderEnabled}
+          onChange={setRenderEnabled}
+          ariaLabel={t('renderEnabledLabel')}
         />
       }
     />
+  )
+}
+
+/** 手柄控制：开启后 D-pad/摇杆移动焦点，A 确认、B 返回 */
+const GamepadSetting = () => {
+  const t = useTranslate()
+  const gamepadEnabled = useSettings((state) => state.gamepadEnabled)
+  return (
+    <SettingCell
+      label={t('gamepadEnabledLabel')}
+      description={t('gamepadEnabledDesc')}
+      status={null}
+      action={
+        <Toggle
+          checked={gamepadEnabled}
+          onChange={setGamepadEnabled}
+          ariaLabel={t('gamepadEnabledLabel')}
+        />
+      }
+    />
+  )
+}
+
+const RenderFormatSettings = () => {
+  const t = useTranslate()
+  const renderEnabled = useSettings((state) => state.renderEnabled)
+  const renderFormats = useSettings((state) => state.renderFormats)
+  if (!renderEnabled) {
+    return null
+  }
+  return (
+    <>
+      {RENDER_FORMAT_LABELS.map(({ format, labelKey }) => (
+        <SettingCell
+          key={format}
+          className={styles.subCell}
+          label={t(labelKey)}
+          status={null}
+          action={
+            <Toggle
+              checked={renderFormats[format]}
+              onChange={(checked) => setRenderFormat(format, checked)}
+              ariaLabel={t(labelKey)}
+            />
+          }
+        />
+      ))}
+    </>
+  )
+}
+
+/** 系统提示词：textarea 编辑，失焦保存；空内容或与默认相同视为使用默认 */
+const SystemPromptSetting = () => {
+  const t = useTranslate()
+  const saved = useSettings((state) => state.systemPrompt)
+  const [draft, setDraft] = useState(saved ?? DEFAULT_SYSTEM_PROMPT)
+  const [savedAt, setSavedAt] = useState(0)
+
+  const commit = () => {
+    const value = draft.trim()
+    setSystemPrompt(!value || value === DEFAULT_SYSTEM_PROMPT.trim() ? null : draft)
+    setSavedAt(Date.now())
+  }
+  const reset = () => {
+    setDraft(DEFAULT_SYSTEM_PROMPT)
+    setSystemPrompt(null)
+    setSavedAt(Date.now())
+  }
+
+  return (
+    <div className={clsx(styles.cell, styles.row, styles.systemPrompt)}>
+      <div className={styles.text}>
+        <div className={styles.label}>{t('systemPromptLabel')}</div>
+      </div>
+      <textarea
+        className={styles.systemPromptInput}
+        aria-label={t('systemPromptLabel')}
+        rows={10}
+        spellCheck={false}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+      />
+      <div className={styles.systemPromptActions}>
+        <div className={styles.description}>
+          {savedAt ? t('systemPromptSaved') : t('systemPromptDescription')}
+        </div>
+        <Button variant="outlined" size="m" onClick={reset}>
+          {t('systemPromptReset')}
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -342,54 +411,29 @@ const ImportConfirm = ({
   )
 }
 
-const themeOptions: { value: ThemePreference; label: TranslationKey; icon: ReactNode }[] = [
-  {
-    value: 'light',
-    label: 'avatarMenuSettingsDialogThemeSelectLightOption',
-    icon: <IconLightOutline16 />,
-  },
-  {
-    value: 'dark',
-    label: 'avatarMenuSettingsDialogThemeSelectDarkOption',
-    icon: <IconDarkOutline16 />,
-  },
-  {
-    value: 'system',
-    label: 'avatarMenuSettingsDialogThemeSelectSystemOption',
-    icon: <IconFollowsystemOutline16 />,
-  },
+const themeOptions: { value: ThemePreference; label: TranslationKey }[] = [
+  { value: 'light', label: 'avatarMenuSettingsDialogThemeSelectLightOption' },
+  { value: 'dark', label: 'avatarMenuSettingsDialogThemeSelectDarkOption' },
+  { value: 'system', label: 'avatarMenuSettingsDialogThemeSelectSystemOption' },
 ]
 
-/**
- * 主题项：标题下方浅色 / 深色 / 跟随系统三个选块。
- * 与下方语言选项连续排列。
- */
+/** 主题项：浅色 / 深色 / 跟随系统下拉选择，与其他设置项形式一致 */
 const ThemeSetting = () => {
   const t = useTranslate()
   const themePreference = useSettings((state) => state.themePreference)
-  const label = t('avatarMenuSettingsDialogThemeItemLabel')
   return (
-    <div className={styles.theme}>
-      {label}
-      <div role="radiogroup" aria-label={label} className={styles.themeOptions}>
-        {themeOptions.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={themePreference === option.value}
-            className={clsx(
-              styles.themeOption,
-              themePreference === option.value && styles.themeOptionSelected
-            )}
-            onClick={() => setThemePreference(option.value)}
-          >
-            {option.icon}
-            {t(option.label)}
-          </button>
-        ))}
-      </div>
-    </div>
+    <SettingCell
+      label={t('avatarMenuSettingsDialogThemeItemLabel')}
+      status={null}
+      action={
+        <Select
+          ariaLabel={t('avatarMenuSettingsDialogThemeItemLabel')}
+          value={themePreference}
+          options={themeOptions.map(({ value, label }) => ({ value, label: t(label) }))}
+          onChange={setThemePreference}
+        />
+      }
+    />
   )
 }
 

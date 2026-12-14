@@ -16,6 +16,7 @@ import {
 } from './BranchSwitcher.js'
 import { MessageFile } from './MessageFile.js'
 import { CopyButton } from './CopyButton.js'
+import { SavePromptButton } from '../chatInput/SavePromptButton.js'
 import styles from './UserMessage.module.css'
 
 export const UserMessage = memo(function UserMessage({
@@ -23,7 +24,6 @@ export const UserMessage = memo(function UserMessage({
   message,
   retryUploadId,
   isFirst,
-  isLast,
   busy,
   versions,
   onSelectVersion,
@@ -114,8 +114,10 @@ export const UserMessage = memo(function UserMessage({
         <>
           {message.content ? <div className={styles.bubble}>{message.content}</div> : null}
           <div className={styles.bottom}>
-            <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
+            {/* 与 AI 回复的操作条一致：始终显示 */}
+            <div className={styles.actions}>
               {message.content ? <CopyButton text={message.content} /> : null}
+              {message.content ? <SavePromptButton content={message.content} /> : null}
               <IconButton
                 icon={<IconEditOutline16 />}
                 tooltip={t('editMessage')}

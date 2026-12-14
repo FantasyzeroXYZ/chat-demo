@@ -12,6 +12,7 @@ import type {
   Message,
   ReplyBlock,
   ReplyStatus,
+  SessionCompaction,
   UserMessage,
 } from './types.js'
 
@@ -185,8 +186,7 @@ export const canContinueReply = (reply: AssistantMessage): boolean => {
     return false
   }
   return (
-    reply.status === 'stopped' ||
-    (reply.status === 'done' && reply.stopReason === 'max_tokens')
+    reply.status === 'stopped' || (reply.status === 'done' && reply.stopReason === 'max_tokens')
   )
 }
 
@@ -297,17 +297,42 @@ export const getContextRounds = (history: Message[]): [UserMessage, AssistantMes
 }
 
 /**
+ * 上下文压缩的摘要以「此前对话摘要」开头，拼进第一条保留下来的提问里。
+ * 不单独占一条 user 消息，避免出现连续两个 user 角色。
+ */
+const summaryPrefix = (compaction: SessionCompaction) =>
+  `【此前对话摘要，请把它当作已经发生的事实】\n${compaction.summary}\n\n【摘要结束，以下是保留的最近对话】\n\n`
+
+/** 把摘要拼进提问：字符串直接前置，带文件块时追加一个文本块 */
+const withSummary = (param: MessageParam, summary: string): MessageParam => {
+  if (param.role !== 'user') {
+    return param
+  }
+  return typeof param.content === 'string'
+    ? { ...param, content: summary + param.content }
+    : { ...param, content: [...param.content, { type: 'text', text: summary }] }
+}
+
+/**
  * 把会话转成请求的 messages：只保留「提问 + 有回答的回复」成对的轮次，最后接上本轮提问。
  * 失败或没有回答的轮次不进上下文。续写时末尾再带上本轮 assistant。
+ * 传入 compaction 时跳过边界及之前的轮次，并把摘要拼在第一条保留的提问前（边界不在本分支则不生效）。
  */
 export const toRequestMessages = (
   history: Message[],
   question: UserMessage,
   prefix?: AssistantMessage,
   thinking = prefix?.thinking ?? false,
-  latestReminder?: string
+  latestReminder?: string,
+  compaction?: SessionCompaction
 ): MessageParam[] => {
   const messages: MessageParam[] = []
+  const boundary = compaction
+    ? history.findIndex((message) => message.id === compaction.upToMessageId)
+    : -1
+  const compressed = boundary >= 0 && compaction !== undefined ? compaction : undefined
+  const summary = compressed ? summaryPrefix(compressed) : ''
+  let summaryUsed = false
   let previousReminder: string | undefined
   const appendReminder = (reminder: string | undefined) => {
     // 仅在当前分支首次出现或内容变化时插入快照；缺少快照的消息保持原有内容。
@@ -316,16 +341,23 @@ export const toRequestMessages = (
       previousReminder = reminder
     }
   }
-  for (const [user, reply] of getContextRounds(history)) {
+  const rounds = getContextRounds(summary ? history.slice(boundary + 1) : history)
+  for (const [user, reply] of rounds) {
     // 历史提问没有文字、附件也都没有 serverId 时，提问为空，连同回答一起省略。
     if (!user.content && toFileBlocks(user.files).length === 0) {
       continue
     }
     appendReminder(reply.latestReminder)
-    messages.push(toUserParam(user), toAssistantParam(reply))
+    const userParam = toUserParam(user)
+    messages.push(
+      summary && !summaryUsed ? withSummary(userParam, summary) : userParam,
+      toAssistantParam(reply)
+    )
+    summaryUsed = true
   }
   appendReminder(latestReminder)
-  messages.push(toUserParam(question))
+  const questionParam = toUserParam(question)
+  messages.push(summary && !summaryUsed ? withSummary(questionParam, summary) : questionParam)
   if (prefix?.prefix) {
     const assistant = toAssistantParam(prefix, true, thinking)
     // 没有非空白正文或有效思考时直接重发原问题，避免服务端拒绝空 Prefill。

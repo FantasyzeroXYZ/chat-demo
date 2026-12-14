@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useTranslate } from '../../i18n/index.js'
 import { memo, useEffect, useMemo, useReducer, useState } from 'react'
 import Prism from 'prismjs'
@@ -6,23 +7,81 @@ import {
   isHighlightLoaded,
   loadHighlight,
 } from '../../services/markdown/highlight.js'
-import { IconCheckOutline16, IconCopyOutline16 } from '../base/icons.js'
+import {
+  IconCameraOutline16,
+  IconCheckOutline16,
+  IconCopyOutline16,
+  IconPlayOutline16,
+  IconRecordOutline16,
+} from '../base/icons.js'
 import { showToast } from '../base/toastState.js'
 import { copyText } from '../../utils/clipboard.js'
+import { AlphaTabScore } from './AlphaTabScore.js'
 import { MermaidDiagram } from './MermaidDiagram.js'
+import { RenderDiagram, type RenderControls, type RenderLang } from './RenderDiagram.js'
+import { MakeCardButton } from '../messages/MakeCardButton.js'
+import { Button } from '../base/Button.js'
+import { IconButton } from '../base/IconButton.js'
+import { Modal } from '../base/Modal.js'
+
+/** 各渲染语言的页签文案 */
+const RENDER_TAB_KEYS: Record<
+  RenderLang,
+  | 'renderTabP5'
+  | 'renderTabD3'
+  | 'renderTabEcharts'
+  | 'renderTabThree'
+  | 'renderTabPaper'
+  | 'renderTabJscad'
+  | 'renderTabMathjs'
+  | 'renderTabMusic'
+  | 'renderTabAlphatab'
+  | 'renderTabGeometry'
+> = {
+  p5: 'renderTabP5',
+  d3: 'renderTabD3',
+  echarts: 'renderTabEcharts',
+  three: 'renderTabThree',
+  paper: 'renderTabPaper',
+  jscad: 'renderTabJscad',
+  mathjs: 'renderTabMathjs',
+  abc: 'renderTabMusic',
+  alphatab: 'renderTabAlphatab',
+  jsxgraph: 'renderTabGeometry',
+}
 import styles from './CodeBlock.module.css'
 
-/** 代码块标题栏：左侧语言名，右侧复制 */
+/** 代码块标题栏：左侧语言名，右侧复制与预览操作 */
 const CodeInfoRow = ({
   code,
   infostring,
   showDiagram,
   onToggleDiagram,
+  diagramLabel,
+  controls,
+  isRender,
+  isAbc,
+  isAlphaTab,
+  isAnimated,
+  recording,
+  onToggleRecording,
 }: {
   code: string
   infostring: string
   showDiagram: boolean
   onToggleDiagram?: () => void
+  /** 可渲染代码块的第一页签文案；缺省用 mermaid 文案 */
+  diagramLabel?: string
+  /** 运行时就绪后的截图 / 录制 / 播放控制（与复制键同一排、同样式） */
+  controls?: RenderControls
+  isRender?: boolean
+  isAbc?: boolean
+  /** alphaTab 乐谱：播放走运行时页 alphaSynth */
+  isAlphaTab?: boolean
+  /** 画布动画格式：支持录制 */
+  isAnimated?: boolean
+  recording?: boolean
+  onToggleRecording?: () => void
 }) => {
   const t = useTranslate()
   const [copied, setCopied] = useState(false)
@@ -36,7 +95,7 @@ const CodeInfoRow = ({
             aria-pressed={showDiagram}
             onClick={() => !showDiagram && onToggleDiagram()}
           >
-            {t('mermaidDiagram')}
+            {diagramLabel ?? t('mermaidDiagram')}
           </button>
           <button
             type="button"
@@ -50,21 +109,55 @@ const CodeInfoRow = ({
       ) : (
         <span className={styles.name}>{infostring}</span>
       )}
-      <button
-        type="button"
-        className={styles.button}
-        onClick={async () => {
-          if (!(await copyText(code))) {
-            showToast({ key: 'copyFailed' })
-            return
-          }
-          setCopied(true)
-          setTimeout(() => setCopied(false), 1500)
-        }}
-      >
-        {copied ? <IconCheckOutline16 /> : <IconCopyOutline16 />}
-        <span>{t(copied ? 'copied' : 'copy')}</span>
-      </button>
+      {/* 右侧按钮组：只显示实际可用的按钮，紧凑相邻（播放 / 截图 / 录制 / 制卡 / 复制） */}
+      <div className={styles.actions}>
+        {isRender ? (
+          <>
+            {(isAbc || isAlphaTab) && controls?.play ? (
+              <button
+                type="button"
+                className={clsx(styles.button, styles.iconOnly)}
+                aria-label={t('renderPlay')}
+                title={t('renderPlay')}
+                onClick={controls.play}
+              >
+                <IconPlayOutline16 />
+              </button>
+            ) : null}
+            {controls?.screenshot ? (
+              <button
+                type="button"
+                className={clsx(styles.button, styles.iconOnly)}
+                aria-label={t('renderScreenshot')}
+                title={t('renderScreenshot')}
+                onClick={controls.screenshot}
+              >
+                <IconCameraOutline16 />
+              </button>
+            ) : null}
+            {isAnimated && controls?.record ? (
+              <IconButton
+                icon={<IconRecordOutline16 />}
+                tooltip={recording ? t('renderRecordStop') : t('renderRecord')}
+                onClick={onToggleRecording}
+              />
+            ) : null}
+            <MakeCardButton front={code} back={code} />
+          </>
+        ) : null}
+        <IconButton
+          icon={copied ? <IconCheckOutline16 /> : <IconCopyOutline16 />}
+          tooltip={copied ? t('copied') : t('copy')}
+          onClick={async () => {
+            if (!(await copyText(code))) {
+              showToast({ key: 'copyFailed' })
+              return
+            }
+            setCopied(true)
+            setTimeout(() => setCopied(false), 1500)
+          }}
+        />
+      </div>
     </div>
   )
 }
@@ -80,9 +173,51 @@ export const CodeBlock = memo(function CodeBlock({
   loading?: boolean
 }) {
   const isMermaid = infostring.toLowerCase() === 'mermaid'
+  const lowerLang = infostring.toLowerCase()
+  // 可渲染格式与库名一一对应。
+  // 容错模型常见的标签变体：p5.js / p5js / d3.js / d3js；
+  // 旧规范生成的 ```anim 按 p5 兼容渲染（迁移期兜底，新提示词不再输出该名字）
+  const renderLang: RenderLang | null =
+    lowerLang === 'p5' || lowerLang === 'p5.js' || lowerLang === 'p5js' || lowerLang === 'anim'
+      ? 'p5'
+      : lowerLang === 'd3' || lowerLang === 'd3.js' || lowerLang === 'd3js'
+        ? 'd3'
+        : lowerLang === 'echarts' || lowerLang === 'echart'
+          ? 'echarts'
+          : lowerLang === 'three' || lowerLang === 'three.js' || lowerLang === 'threejs'
+            ? 'three'
+            : lowerLang === 'paper' || lowerLang === 'paperjs'
+              ? 'paper'
+              : lowerLang === 'jscad' || lowerLang === 'openjscad'
+                ? 'jscad'
+                : lowerLang === 'mathjs' || lowerLang === 'math.js'
+                  ? 'mathjs'
+                  : lowerLang === 'abc' || lowerLang === 'music'
+                    ? 'abc'
+                    : lowerLang === 'alphatab' || lowerLang === 'tab'
+                      ? 'alphatab'
+                      : lowerLang === 'jsxgraph' || lowerLang === 'geometry'
+                        ? 'jsxgraph'
+                        : null
+  const isDiagram = isMermaid || renderLang !== null
   const [showDiagram, setShowDiagram] = useState(true)
+  // 截图 / 录制结果悬浮框
+  const [capture, setCapture] = useState<{
+    url: string
+    filename: string
+    isVideo: boolean
+  } | null>(null)
+  const [recording, setRecording] = useState(false)
+  // 切换录制状态并触发实际的录制动作（iframe 抓流或 abc 音频录制）
+  const toggleRecording = () => {
+    setRecording((value) => !value)
+    renderControls.record?.()
+  }
+  // 运行时就绪后回传的预览控制（下载 / 乐谱播放）
+  const [renderControls, setRenderControls] = useState<RenderControls>({})
   // 语言包注册在全局 Prism 上，每次渲染直接判断；加载完成后触发一次重渲染
   const rerender = useReducer((n: number) => n + 1, 0)[1]
+  const t = useTranslate()
   const lang = getHighlightLang(infostring)
   const loaded = lang !== null && isHighlightLoaded(lang)
   useEffect(() => {
@@ -110,14 +245,69 @@ export const CodeBlock = memo(function CodeBlock({
           code={code}
           infostring={infostring}
           showDiagram={showDiagram}
-          onToggleDiagram={isMermaid ? () => setShowDiagram((show) => !show) : undefined}
+          onToggleDiagram={isDiagram ? () => setShowDiagram((show) => !show) : undefined}
+          diagramLabel={renderLang ? t(RENDER_TAB_KEYS[renderLang]) : undefined}
+          controls={renderControls}
+          isRender={renderLang !== null}
+          isAbc={renderLang === 'abc'}
+          isAlphaTab={renderLang === 'alphatab'}
+          isAnimated={
+            renderLang === 'p5' ||
+            renderLang === 'three' ||
+            renderLang === 'paper' ||
+            renderLang === 'jscad' ||
+            renderLang === 'echarts' ||
+            renderLang === 'abc'
+          }
+          recording={recording}
+          onToggleRecording={toggleRecording}
         />
       </div>
       {isMermaid && showDiagram ? (
         <MermaidDiagram code={code} loading={loading} />
+      ) : renderLang === 'alphatab' && showDiagram ? (
+        // alphaTex 是声明式记谱数据（非可执行代码），直接在父页渲染，无需沙箱 iframe
+        <AlphaTabScore code={code} loading={loading} onControls={setRenderControls} />
+      ) : renderLang && showDiagram ? (
+        <RenderDiagram
+          code={code}
+          lang={renderLang}
+          loading={loading}
+          onControls={setRenderControls}
+          onCapture={setCapture}
+        />
       ) : (
         <pre dangerouslySetInnerHTML={{ __html: renderedHtml }}></pre>
       )}
+      {capture ? (
+        <Modal
+          title={capture.isVideo ? t('renderRecordTitle') : t('renderCaptureTitle')}
+          className={styles.captureModal}
+          onClose={() => setCapture(null)}
+        >
+          {capture.isVideo ? (
+            <video className={styles.captureVideo} src={capture.url} controls autoPlay loop />
+          ) : (
+            <img className={styles.captureImage} src={capture.url} alt={t('renderCaptureTitle')} />
+          )}
+          <div className={styles.captureActions}>
+            <Button variant="outlined" onClick={() => setCapture(null)}>
+              {t('renderExit')}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const link = document.createElement('a')
+                link.href = capture.url
+                link.download = capture.filename
+                link.click()
+              }}
+            >
+              {t('renderSave')}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   )
 })

@@ -105,6 +105,18 @@ export type AssistantMessage = MessageBranch & {
 
 export type Message = UserMessage | AssistantMessage
 
+/**
+ * 上下文压缩：把 upToMessageId 及其之前的轮次折叠成一条摘要，请求时用摘要替代原文，
+ * 之后创建的消息仍按原样发送。服务端没有压缩参数（历史完全由客户端管理），因此压缩只能在这里做。
+ * 只保存在本地会话记录中，不写入历史归档；边界不在当前分支上时压缩自动失效。
+ */
+export type SessionCompaction = {
+  summary: string
+  /** 压缩边界：这条消息及其之前的所有轮次被摘要替代 */
+  upToMessageId: string
+  createdAt: number
+}
+
 export type Session = {
   id: string
   title: string
@@ -114,6 +126,8 @@ export type Session = {
   messages: Message[]
   /** undefined 表示线性消息列表；null 表示空会话。 */
   rootMessageId?: string | null
+  /** 上下文压缩状态；缺省表示未压缩 */
+  compaction?: SessionCompaction
 }
 
 /** 会话列表元数据；消息只在打开会话时加载。 */
