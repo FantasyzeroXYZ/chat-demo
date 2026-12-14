@@ -80,6 +80,11 @@ src/
 
 [pages.yml](.github/workflows/pages.yml) 监听 `deploy` 分支的推送和手动触发。准备发布时先把 `dev` 的改动合并到 `deploy`；`main` 仅在明确发布版本时合并。
 
+首次启用部署前，需要在 GitHub 网页完成两项设置：
+
+1. **Settings → Pages → Build and deployment**：Source 选择 **GitHub Actions**。若选择从分支部署且根目录没有 `index.html`，GitHub 会把 `README.md` 渲染成页面。
+2. **Settings → Environments → `github-pages` → Deployment branches and tags**：允许 `deploy` 分支（或选择 All branches）。否则部署作业会被环境保护规则拒绝。
+
 ## 许可证
 
 [MIT](LICENSE)。构建会将许可证复制到 `dist/LICENSE`，分发时请一并保留；第三方依赖遵循各自的许可证。
