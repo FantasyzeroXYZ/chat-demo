@@ -1,0 +1,66 @@
+.anchor {
+  display: inline-flex;
+}
+
+.panel {
+  position: fixed;
+  z-index: 900;
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 32px));
+  padding: 8px;
+  border-radius: 12px;
+  background-color: var(--dsw-specific-menu);
+  box-shadow:
+    0 0 1px rgba(0, 0, 0, 0.2),
+    0 0 4px rgba(0, 0, 0, 0.02),
+    0 12px 32px rgba(0, 0, 0, 0.08);
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+}
+
+.row + .row {
+  margin-top: 4px;
+}
+
+.key {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  background: var(--dsw-specific-menu-key, rgba(128, 128, 128, 0.1));
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 20px;
+  font-family: inherit;
+
+  &:active {
+    background: var(--dsw-specific-menu-key-active, rgba(128, 128, 128, 0.22));
+  }
+}
+
+/* 字母键窄一档：三行字母与数字行对齐 */
+.letterKey {
+  font-size: 13px;
+}
+
+/* 功能键不参与均分，固定宽窄于普通键 */
+.shiftKey {
+  flex: 0 0 44px;
+  font-size: 15px;
+}
+
+.shiftActive {
+  background: var(--dsw-specific-menu-key-active, rgba(128, 128, 128, 0.22));
+  color: var(--dsw-alias-brand-text);
+}
+
+.wideKey {
+  flex: 2 1 0;
+}

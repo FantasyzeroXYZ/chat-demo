@@ -90,6 +90,17 @@
   gap: 8px;
 }
 
+/* 子级开关行：相对上一行缩进，体现层级关系 */
+.subCell {
+  padding-left: 24px;
+
+  .label {
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--dsw-alias-label-secondary);
+  }
+}
+
 .text {
   display: flex;
   flex: 1 0 0;
@@ -172,90 +183,45 @@
   flex-wrap: wrap;
 }
 
-.locationCell .text {
-  flex: 1 0 auto;
-  padding-right: 8px;
+.description {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+
 }
 
-.locationSelectors {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 16px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.locationSelectors > button {
-  flex-shrink: 1;
-  min-width: 0;
-  text-align: start;
-}
-
-.provinceSelect {
-  width: 159px;
-}
-
-.locationSelectors > .citySelect {
-  min-width: 120px;
-  width: 120px;
-}
-
-.regionSelect {
-  max-width: min(285px, 100%);
-}
-
-.theme {
-  flex-shrink: 0;
-  margin-top: 10px;
-}
-
-.themeOptions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 8px 0 10px;
-}
-
-.themeOption {
-  display: inline-flex;
-  flex: 1;
+/* 系统提示词编辑块 */
+.systemPrompt {
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.systemPromptInput {
   box-sizing: border-box;
-  min-width: 128px;
-  height: 82px;
-  padding: 21px 32px;
+  width: 100%;
+  min-height: 180px;
+  padding: 10px 14px;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 12px;
   background-color: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 14px;
-  line-height: 22px;
-  text-align: center;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
+  font-size: 13px;
+  line-height: 20px;
+  resize: vertical;
   outline: none;
-  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
-
-  &:hover,
-  &.themeOptionSelected {
-    background-color: var(--dsw-specific-selector);
-  }
 
   &:focus-visible {
     box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
   }
 }
 
-.description {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
+.systemPromptActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .error {
@@ -322,6 +288,200 @@
     &::placeholder {
       color: var(--dsw-alias-label-caption);
     }
+  }
+}
+
+.lanGroup {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: 16px 0 4px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+
+  & + .cell {
+    box-shadow: none;
+  }
+}
+
+.lanInputs {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 行标题行：标题居左，附加内容（连接状态）居右 */
+.titleRow {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 上下结构行：标题行占满整行 */
+.stackCell .titleRow {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/* 发音人 / 引擎下拉：占满剩余宽度 */
+.voiceSelect {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* 地址行：标题在上，地址与按键在下行占满 */
+.stackCell {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.stackCell .lanInputs {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+/* 两个下拉对半均分：标题在上、下拉在下 */
+.pairRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pairRow > * {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0 0 12px;
+}
+
+.pairRow > * > :not(.text) {
+  width: 100%;
+}
+
+.lanHost {
+  flex: 1;
+  min-width: 0;
+}
+
+.lanPort {
+  flex-shrink: 0;
+  width: 88px;
+}
+
+.lanTags {
+  flex: 1;
+  min-width: 0;
+  max-width: 240px;
+}
+
+/* Anki 字段提取规则：多行编辑 */
+.rulesInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 84px;
+  padding: 8px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  resize: vertical;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  font-family: inherit;
+}
+
+.rulesInput:focus {
+  outline: none;
+  border-color: var(--dsw-alias-brand-text);
+}
+
+/* 字段提取规则行：字段下拉 + 正则输入 + 删除 */
+.ruleList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.ruleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ruleRow > :first-child {
+  flex: 0 0 140px;
+}
+
+.rulePattern {
+  flex: 1;
+  min-width: 0;
+}
+
+.rulePattern input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  font-family: inherit;
+}
+
+.rulePattern input:focus {
+  outline: none;
+  border-color: var(--dsw-alias-brand-text);
+}
+
+.ruleRemove {
+  flex-shrink: 0;
+}
+
+.ruleHint {
+  padding: 0;
+}
+
+.lanStatus {
+  flex-shrink: 0;
+  padding: 4px 0 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.lanError {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+@media not all and (min-width: 768px) {
+  .lanHost {
+    min-width: 140px;
+  }
+
+  .lanPort {
+    width: 96px;
+  }
+
+  .lanTags {
+    width: 100%;
+    max-width: none;
+  }
+
+  .lanGroup {
+    padding-top: 20px;
   }
 }
 
@@ -400,25 +560,6 @@
   .cellButton {
     flex-shrink: 0;
     min-height: 44px;
-  }
-
-  .locationCell {
-    gap: 12px;
-  }
-
-  .locationCell .text {
-    flex-basis: 100%;
-    padding-right: 0;
-  }
-
-  .locationSelectors {
-    width: 100%;
-    gap: 12px;
-  }
-
-  .provinceSelect,
-  .citySelect {
-    flex: 1 1 auto;
   }
 
   .apiKey {

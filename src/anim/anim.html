@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>anim</title>
+    <script>
+      // 运行时 chunk 求值失败时把错误写进标题，便于父页/调试发现
+      window.addEventListener('error', (e) => {
+        document.title = 'ERR: ' + e.message + ' | ' + (e.error?.stack ?? '').slice(0, 300)
+      })
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        /* 白色底：乐谱/ECharts 等默认黑色线条在暗色浏览器主题下也要可见 */
+        background: #ffffff;
+        color: #222222;
+        overflow: hidden;
+      }
+      body {
+        position: relative;
+        /* 渲染内容在预览区内上下左右居中 */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+      }
+      canvas {
+        max-width: 100%;
+        height: auto;
+        display: block;
+      }
+      svg {
+        max-width: 100%;
+      }
+      #stage,
+      #board {
+        display: none;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div id="stage"></div>
+      <div id="board"></div>
+    </div>
+    <p id="status"></p>
+  </body>
+</html>

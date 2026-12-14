@@ -25,6 +25,13 @@
   pointer-events: none;
 }
 
+/* 正中显示变体：上下左右居中 */
+.center {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+
 /* 带图标时图标在左、文字左对齐，整体仍居中 */
 .error {
   display: flex;

@@ -6,6 +6,12 @@
   padding: 6px;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .name {
   margin-left: 8px;
   color: var(--dsw-alias-label-primary);
@@ -44,4 +50,28 @@
     width: 14px;
     height: 14px;
   }
+
+  /* 纯图标按钮：28×28 方形，与 IconButton xs 尺寸一致，紧凑排列 */
+  &.iconOnly {
+    padding: 0 7px;
+    gap: 0;
+  }
+}
+
+.captureModal {
+  width: min(680px, calc(100vw - 32px));
+}
+
+.captureImage,
+.captureVideo {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+}
+
+.captureActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
 }

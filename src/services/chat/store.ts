@@ -13,6 +13,7 @@ import {
 } from '../attachments.js'
 import { useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
+import { buildCompactionText, COMPACT_KEEP_ROUNDS, COMPACT_SYSTEM_PROMPT } from './compaction.js'
 import * as db from './db.js'
 import {
   clearAllDrafts,
@@ -22,6 +23,7 @@ import {
   prepareDraftMessage,
 } from './drafts.js'
 import { createLatestReminder } from './latestReminder.js'
+import { getSystemPrompt } from './prompts.js'
 import {
   applyEvent,
   canContinueReply,
@@ -41,8 +43,6 @@ import {
 
 /** deepseek-flash 同时支持深度思考与图片输入 */
 const MODEL: ChatModel = 'deepseek-flash'
-/** 所有生成请求统一携带的助手身份说明 */
-const SYSTEM_PROMPT = '该助手为DeepSeek，由深度求索公司创造。'
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
 /** 安全审核固定开启，所有请求都走扩展模式 */
@@ -80,6 +80,8 @@ type ChatState = {
   activeId: string | null
   /** 正在生成回复的会话 */
   streaming: Record<string, AbortController>
+  /** 正在压缩上下文的会话 */
+  compacting: Record<string, boolean>
 }
 
 export const useChatStore = create<ChatState>(() => ({
@@ -92,6 +94,7 @@ export const useChatStore = create<ChatState>(() => ({
   sessionSaveErrors: {},
   activeId: null,
   streaming: {},
+  compacting: {},
 }))
 
 const { getState: get, setState: set } = useChatStore
@@ -1019,13 +1022,14 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           prepared.question,
           prepared.prefix,
           initial.thinking ?? false,
-          latestReminder
+          latestReminder,
+          getSession(sessionId)?.compaction
         )
         const events = streamMessage(
           useSettings.getState().apiKey ?? '',
           {
             model: initial.model ?? MODEL,
-            system: SYSTEM_PROMPT,
+            system: getSystemPrompt(sessionId),
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,
@@ -1116,4 +1120,84 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
     }))
     persist(sessionId)
   }
+}
+
+export type CompactResult = 'ok' | 'nothing' | 'failed'
+
+/**
+ * 压缩上下文：把最近 COMPACT_KEEP_ROUNDS 轮之外的历史交给模型生成摘要，
+ * 之后请求只发「摘要 + 最近几轮」（见 toRequestMessages）。
+ * 摘要请求本身也会消耗一次输入 token，因此只在用户主动触发时执行。
+ */
+export const compactContext = async (sessionId: string): Promise<CompactResult> => {
+  const session = getSession(sessionId)
+  if (!session || get().compacting[sessionId]) {
+    return 'failed'
+  }
+  const rounds = getContextRounds(getVisibleMessages(session))
+  if (rounds.length <= COMPACT_KEEP_ROUNDS) {
+    return 'nothing'
+  }
+  const apiKey = useSettings.getState().apiKey
+  if (!apiKey) {
+    return 'failed'
+  }
+  const folded = rounds.slice(0, rounds.length - COMPACT_KEEP_ROUNDS)
+  const boundary = folded.at(-1)?.[1].id
+  if (!boundary) {
+    return 'nothing'
+  }
+  set((state) => ({ compacting: { ...state.compacting, [sessionId]: true } }))
+  const controller = new AbortController()
+  try {
+    let summary = ''
+    const events = streamMessage(
+      apiKey,
+      {
+        model: MODEL,
+        system: COMPACT_SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: buildCompactionText(folded) }],
+        thinking: { type: 'disabled' },
+        safety_check: SAFETY_CHECK,
+        tools: [],
+      },
+      controller.signal
+    )
+    for await (const event of events) {
+      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+        summary += event.delta.text
+      }
+    }
+    if (!summary.trim()) {
+      return 'failed'
+    }
+    updateSession(sessionId, (current) => ({
+      ...current,
+      compaction: { summary: summary.trim(), upToMessageId: boundary, createdAt: Date.now() },
+      updatedAt: Date.now(),
+    }))
+    persist(sessionId)
+    return 'ok'
+  } catch {
+    return 'failed'
+  } finally {
+    set((state) => ({
+      compacting: Object.fromEntries(
+        Object.entries(state.compacting).filter(([id]) => id !== sessionId)
+      ),
+    }))
+  }
+}
+
+/** 取消压缩：原始消息从未删除，取消后恢复发送完整历史 */
+export const cancelCompaction = (sessionId: string) => {
+  updateSession(sessionId, (session) => {
+    if (!session.compaction) {
+      return session
+    }
+    const next: Session = { ...session, updatedAt: Date.now() }
+    delete next.compaction
+    return next
+  })
+  persist(sessionId)
 }

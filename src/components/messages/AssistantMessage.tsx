@@ -1,11 +1,12 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
-import { continueReply, regenerateReply } from '../../services/chat/store.js'
-import { stopReadAloud } from '../../services/speech/readAloud.js'
+import { continueReply, regenerateReply, useChatStore } from '../../services/chat/store.js'
+import { stopReadAloud, toggleReadAloud, useReadAloud } from '../../services/speech/readAloud.js'
+import { useSettings } from '../../services/settings.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
@@ -15,6 +16,7 @@ import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
 import { ReadAloudButton } from './ReadAloudButton.js'
 import { CopyButton } from './CopyButton.js'
+import { MakeCardButton } from './MakeCardButton.js'
 import { ReplyArea } from './ReplyArea.js'
 import { useReplyView } from './useReplyView.js'
 import {
@@ -29,6 +31,7 @@ const TOP_UP_URL = 'https://platform.deepseek.com/top_up'
 export const AssistantMessage = memo(function AssistantMessage({
   sessionId,
   message,
+  prompt,
   isLast,
   streaming,
   busy,
@@ -37,6 +40,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 }: {
   sessionId: string
   message: AssistantMessageType
+  prompt: string
   isLast: boolean
   streaming: boolean
   busy: boolean
@@ -54,8 +58,35 @@ export const AssistantMessage = memo(function AssistantMessage({
     .filter(Boolean)
     .join('\n\n')
   const copyText = responseText || notice?.text
+  // 来源字段：开启搜索且回答带引用时用引用来源（标题 + 链接），否则退回会话标题
+  const sessionTitle = useChatStore(
+    (state) => state.sessions.find((item) => item.id === sessionId)?.title
+  )
+  const source =
+    view.sources.length > 0
+      ? view.sources.map((item) => `${item.title} ${item.url}`).join('\n')
+      : (sessionTitle ?? undefined)
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const summaryEntry = `${message.id}-summary`
+  // 自动朗读：开启设置后，本条回复从流式转为完成态时自动开始（失败静默跳过）
+  const autoTts = useSettings((state) => state.lan.autoTts)
+  const prevStreaming = useRef(streaming)
+  useEffect(() => {
+    const wasStreaming = prevStreaming.current
+    prevStreaming.current = streaming
+    if (
+      !wasStreaming ||
+      streaming ||
+      !autoTts ||
+      refused ||
+      message.status !== 'done' ||
+      !responseText ||
+      useReadAloud.getState().messageId !== null
+    ) {
+      return
+    }
+    toggleReadAloud(message.id, responseText, () => {})
+  }, [autoTts, message.id, message.status, refused, responseText, streaming])
   return (
     <div className={styles.message}>
       {refused ? null : (
@@ -145,6 +176,9 @@ export const AssistantMessage = memo(function AssistantMessage({
             {copyText ? <CopyButton text={copyText} /> : null}
             {responseText && !refused ? (
               <ReadAloudButton messageId={message.id} text={responseText} />
+            ) : null}
+            {responseText && !refused ? (
+              <MakeCardButton front={prompt || responseText} back={responseText} source={source} />
             ) : null}
             <IconButton
               icon={<IconRefreshOutline16 />}
