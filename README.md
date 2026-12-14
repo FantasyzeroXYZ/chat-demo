@@ -80,6 +80,11 @@ src/
 
 [pages.yml](.github/workflows/pages.yml) listens for pushes to `deploy` and manual runs. Before publishing, merge `dev` into `deploy`; merge into `main` only for an explicit release.
 
+Before enabling deployment for the first time, complete two settings on GitHub:
+
+1. **Settings → Pages → Build and deployment**: set Source to **GitHub Actions**. If you deploy from a branch whose root has no `index.html`, GitHub renders `README.md` instead.
+2. **Settings → Environments → `github-pages` → Deployment branches and tags**: allow the `deploy` branch (or choose All branches). Otherwise the deploy job is rejected by environment protection rules.
+
 ## License
 
 [MIT](LICENSE). The build copies the license to `dist/LICENSE`; include it when distributing the app. Third-party dependencies are subject to their own licenses.
