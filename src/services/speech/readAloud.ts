@@ -4,7 +4,7 @@ import { ApiError } from '../api/client.js'
 import { classifyApiError } from '../api/errors.js'
 import { synthesize, TTS_SAMPLE_RATE } from '../api/speech.js'
 import { LanServiceError, lanErrorDetail } from '../lan.js'
-import { splitTtsText, synthesizeMultiTts } from '../multiTts.js'
+import { multiTtsForwardUrl, splitTtsText } from '../multiTts.js'
 import { useSettings } from '../settings.js'
 
 /**
@@ -26,8 +26,6 @@ type Playback = {
   /** MultiTTS 双元素轮换：主元素播放中，备用元素预载下一句 */
   audio?: HTMLAudioElement
   standbyAudio?: HTMLAudioElement
-  objectUrl?: string
-  standbyObjectUrl?: string
 }
 
 export const useReadAloud = create<ReadAloudState>(() => ({ messageId: null, status: 'idle' }))
@@ -41,20 +39,14 @@ const finish = (controller: AbortController) => {
   if (current?.controller !== controller) {
     return
   }
-  const { context, audio, standbyAudio, objectUrl, standbyObjectUrl } = current
-  for (const [el, url] of [
-    [audio, objectUrl],
-    [standbyAudio, standbyObjectUrl],
-  ] as const) {
+  const { context, audio, standbyAudio } = current
+  for (const el of [audio, standbyAudio]) {
     if (el) {
       // 先摘掉回调：清空 src 会触发 error 事件，否则播放成功后会再报一次失败
       el.onended = null
       el.onerror = null
       el.pause()
       el.removeAttribute('src')
-    }
-    if (url) {
-      URL.revokeObjectURL(url)
     }
   }
   if (context) {
@@ -128,6 +120,7 @@ const waitForReady = (el: HTMLAudioElement, timeoutMs: number) =>
  * MultiTTS：流式模式按句流水线播放——双 Audio 元素轮换，A 播放时 B 预载下一句，
  * 并预取下下句兜底（参考 TrackReader 的 HttpTtsProvider）；关闭时整段一次合成。
  * MultiTTS 的 /forward 整段返回（实测 ttfb≈total），句子级流水线已是体验上限。
+ * 媒体标签直连 /forward 的 URL：跨源媒体加载不需要 CORS 头，静态页绕开服务端缺 CORS 的问题。
  */
 const startMultiTts = (
   messageId: string,
@@ -152,48 +145,15 @@ const startMultiTts = (
         finish(controller)
         return
       }
-      // MultiTTS 偶发返回 44 字节空 WAV，重试一次再判失败
-      const synthesize = async (index: number): Promise<Blob> => {
-        for (let attempt = 0; ; attempt++) {
-          try {
-            return await synthesizeMultiTts(segments[index], target, options, controller.signal)
-          } catch (error) {
-            if (
-              attempt > 0 ||
-              !(error instanceof LanServiceError) ||
-              error.detail !== 'empty audio'
-            ) {
-              throw error
-            }
-          }
-        }
-      }
-      const pending: (Promise<Blob> | undefined)[] = []
-      const startSynth = (index: number) => {
-        if (index < segments.length && !pending[index]) {
-          pending[index] = synthesize(index)
-          void pending[index]?.catch(() => {})
-        }
-      }
-      const urls: (string | undefined)[] = []
       const preloads: (Promise<void> | undefined)[] = []
-      const preload = (index: number, blob: Blob) =>
+      // 预载即给对应 Audio 元素设置直连 URL，浏览器自行请求音频（不带 CORS 校验）
+      const preload = (index: number) =>
         (preloads[index] ??= (async () => {
+          if (index >= segments.length) {
+            return
+          }
           const el = index % 2 === 0 ? audio : standbyAudio
-          const previous = urls[index % 2]
-          const url = URL.createObjectURL(blob)
-          urls[index % 2] = url
-          if (current) {
-            if (index % 2 === 0) {
-              current.objectUrl = url
-            } else {
-              current.standbyObjectUrl = url
-            }
-          }
-          if (previous && previous !== url) {
-            URL.revokeObjectURL(previous)
-          }
-          el.src = url
+          el.src = multiTtsForwardUrl(segments[index], target, options)
           await waitForReady(el, 6000)
         })())
       const play = (el: HTMLAudioElement) =>
@@ -209,29 +169,19 @@ const startMultiTts = (
             }
           }, reject)
         })
-      startSynth(0)
-      startSynth(1)
+      // 预载首句与次句：A 播放时 B 已开始加载，切句无缝衔接
+      void preload(0)
+      void preload(1)
       for (let index = 0; index < segments.length; index++) {
         if (controller.signal.aborted || current?.controller !== controller) {
           return
         }
-        const task = pending[index]
-        if (!task) {
-          return
-        }
-        const blob = await task
-        startSynth(index + 2)
+        // 提前预载下下句，保持预取深度 2
+        void preload(index + 2)
+        await preload(index)
         if (controller.signal.aborted || current?.controller !== controller) {
           return
         }
-        // 下一句合成完成即预载进备用元素，与当前播放并行，切句无缝衔接
-        if (index + 1 < segments.length) {
-          void pending[index + 1]?.then(
-            (next) => preload(index + 1, next),
-            () => {}
-          )
-        }
-        await preload(index, blob)
         const el = index % 2 === 0 ? audio : standbyAudio
         await play(el)
       }

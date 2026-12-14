@@ -39,7 +39,9 @@ The output is written to `dist/`. Deploy it to a static web server or open `dist
 
 Anki card creation and MultiTTS read-aloud connect **directly to local services** from the static page (`http://127.0.0.1:8765` / `:8774`, configurable in Settings); no dev-server proxy is needed, so they also work after static deployment.
 
-AnkiConnect usually needs no manual configuration: on the first connection Anki shows a **"A website wants to access to Anki"** dialog—clicking **Yes** automatically adds this site to its allowed origins, and it won't ask again. If you clicked No (especially while choosing to ignore further requests), add this site to AnkiConnect's `webCorsOriginList` in the add-on config. Allow the page origin in MultiTTS's CORS settings; on Android, set it as the CORS Host in [AnkiConnectAndroid](https://github.com/KamWithK/AnkiConnectAndroid). On a phone, `127.0.0.1` means the phone itself—use the computer's LAN IP if the service runs on the computer.
+AnkiConnect usually needs no manual configuration: on the first connection Anki shows a **"A website wants to access to Anki"** dialog—clicking **Yes** automatically adds this site to its allowed origins, and it won't ask again. If you clicked No (especially while choosing to ignore further requests), add this site to AnkiConnect's `webCorsOriginList` in the add-on config; on Android, set it as the CORS Host in [AnkiConnectAndroid](https://github.com/KamWithK/AnkiConnectAndroid).
+
+MultiTTS read-aloud uses a media element to connect directly to `/forward`, so it needs **no server-side CORS setup**. Its `/voices` endpoint still requires `fetch` to read JSON; if the server sends no CORS headers, the voice list will be empty—just **type a voice ID manually** in Settings (e.g. `microsoft_zh-CN-XiaoxiaoNeural`). Likewise, "audio into card" needs the raw audio bytes and will fail (and be skipped) on a static page—card creation itself still works; configure CORS headers on MultiTTS if you need audio in cards. On a phone, `127.0.0.1` means the phone itself—use the computer's LAN IP if the service runs on the computer.
 
 ## Data and storage
 

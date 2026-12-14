@@ -1,4 +1,4 @@
-import { LanServiceError, lanFetch, type LanTarget } from './lan.js'
+import { LanServiceError, lanFetch, lanTarget, type LanTarget } from './lan.js'
 
 /** MultiTTS 的发音人：id 用于 /forward 的 voice 参数 */
 export type MultiTtsVoice = { id: string; name: string; catalog?: string }
@@ -71,13 +71,8 @@ export type MultiTtsOptions = {
   volume?: number
 }
 
-/** /forward 返回 audio/wav 二进制；volume 默认 35，过高会导致离线合成削波 */
-export const synthesizeMultiTts = async (
-  text: string,
-  target: LanTarget,
-  options: MultiTtsOptions = {},
-  signal?: AbortSignal
-): Promise<Blob> => {
+/** /forward 的请求参数；volume 默认 35，过高会导致离线合成削波 */
+const forwardParams = (text: string, options: MultiTtsOptions): URLSearchParams => {
   const params = new URLSearchParams({
     text,
     speed: String(clamp(options.speed ?? 50)),
@@ -87,7 +82,30 @@ export const synthesizeMultiTts = async (
   if (options.voice) {
     params.set('voice', options.voice)
   }
-  const response = await lanFetch(`/forward?${params.toString()}`, target, { signal })
+  return params
+}
+
+/**
+ * 直连 /forward 的音频 URL。媒体标签（<audio src>）加载跨源资源不需要 CORS 响应头，
+ * 而 MultiTTS 转发服务通常不返回 CORS 头，静态页用 fetch 会被拦。朗读与试听改用本 URL，
+ * 彻底绕开 CORS；需要音频字节的场景（入卡）仍用 synthesizeMultiTts。
+ */
+export const multiTtsForwardUrl = (
+  text: string,
+  target: LanTarget,
+  options: MultiTtsOptions = {}
+): string => `http://${lanTarget(target)}/forward?${forwardParams(text, options).toString()}`
+
+/** /forward 返回 audio/wav 二进制；仅用于需要字节的场景（如入卡），静态页朗读勿用 */
+export const synthesizeMultiTts = async (
+  text: string,
+  target: LanTarget,
+  options: MultiTtsOptions = {},
+  signal?: AbortSignal
+): Promise<Blob> => {
+  const response = await lanFetch(`/forward?${forwardParams(text, options).toString()}`, target, {
+    signal,
+  })
   const blob = await response.blob()
   if (blob.size === 0) {
     throw new LanServiceError('empty audio')
