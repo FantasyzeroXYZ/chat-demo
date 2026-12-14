@@ -32,8 +32,12 @@ The output is written to `dist/`. Deploy it to a static web server or open `dist
 - Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches.
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
-- Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
+- Markdown, syntax highlighting, KaTeX math, Mermaid diagrams, and renderable code blocks for p5, D3, ECharts, three.js, JSCAD, math.js, paper.js, ABC notation, and JSXGraph.
+- One-click Anki card creation (AnkiConnect) with field extraction rules, AI card conversion and organization, an editable card preview, and audio/image/video fields.
+- Optional LAN MultiTTS read-aloud with streaming sentences and auto-read, context usage display with manual compaction, per-session reply styles, prompt management, a virtual keyboard, and gamepad navigation.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
+
+Anki card creation and MultiTTS read-aloud rely on the dev server's `/__lan/*` same-origin proxy (see [rspack.config.ts](rspack.config.ts)) and work only with `pnpm dev`. On static hosting or `file://` they cannot reach LAN services; other features are unaffected.
 
 ## Data and storage
 
