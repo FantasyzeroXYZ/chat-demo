@@ -4,14 +4,14 @@ English | [简体中文](README.zh-CN.md)
 
 A static chat demo powered by the DeepSeek API. No application backend is required: the browser connects directly to the configured API service.
 
-You can [try the app online](https://deepseek-ai.github.io/chat-demo/) or download the archive from [Releases](https://github.com/deepseek-ai/deepseek-chat-demo/releases), extract it, and double-click `index.html` to use it locally without installation or a build. Enter your API key in Settings before your first chat.
+Once GitHub Pages is enabled, you can [try the app online](https://fantasyzeroxyz.github.io/chat-demo/) or download the archive from [Releases](https://github.com/FantasyzeroXYZ/chat-demo/releases), extract it, and double-click `index.html` to use it locally without installation or a build. Enter your API key in Settings before your first chat.
 
 ## Getting started
 
 Install Node.js 22.12+ and pnpm, then run:
 
 ```sh
-git clone https://github.com/deepseek-ai/chat-demo.git
+git clone https://github.com/FantasyzeroXYZ/chat-demo.git
 cd chat-demo
 pnpm install
 pnpm dev
@@ -69,6 +69,16 @@ src/
     speech/            Audio recording and read-aloud playback
   utils/               Shared utilities
 ```
+
+## Branches and deployment
+
+| Branch   | Purpose                                                             |
+| -------- | ------------------------------------------------------------------- |
+| `main`   | Stable baseline; no direct day-to-day commits                       |
+| `dev`    | Primary development branch for daily work                           |
+| `deploy` | Deployment branch; pushes trigger GitHub Actions to publish to Pages |
+
+[pages.yml](.github/workflows/pages.yml) listens for pushes to `deploy` and manual runs. Before publishing, merge `dev` into `deploy`; merge into `main` only for an explicit release.
 
 ## License
 
