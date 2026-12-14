@@ -146,8 +146,10 @@ export const MessageList = ({
       <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
         <div ref={isMobile ? scrollRef : undefined} className={styles.scroll}>
           <div ref={contentRef} className={styles.column}>
-            {messages.map((message, index) =>
-              message.role === 'user' ? (
+            {messages.map((message, index) => {
+              const previous = index > 0 ? messages[index - 1] : null
+              const prompt = previous?.role === 'user' ? previous.content : ''
+              return message.role === 'user' ? (
                 <UserMessage
                   key={message.id}
                   sessionId={session.id}
@@ -164,6 +166,7 @@ export const MessageList = ({
                   key={message.id}
                   sessionId={session.id}
                   message={message}
+                  prompt={prompt}
                   isLast={index === lastIndex}
                   streaming={streaming && index === lastIndex}
                   busy={streaming}
@@ -171,7 +174,7 @@ export const MessageList = ({
                   onSelectVersion={selectVersion}
                 />
               )
-            )}
+            })}
           </div>
         </div>
         {footer}

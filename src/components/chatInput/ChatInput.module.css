@@ -1,6 +1,7 @@
 .wrapper {
   --line-height: 24px;
   --input-padding-top: 12px;
+  position: relative;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -12,6 +13,16 @@
   border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
   background: var(--dsw-specific-input-major);
   overflow: hidden;
+}
+
+/* 虚拟键盘浮层的零尺寸锚点：位于输入容器顶部，浮层在其上方展开 */
+.keyboardAnchor {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 
 .session {
@@ -251,10 +262,6 @@
   min-width: 0;
 }
 
-.collapsedToggles .toggleLabel {
-  display: none;
-}
-
 .toggle {
   display: inline-flex;
   flex-shrink: 0;
@@ -262,7 +269,7 @@
   justify-content: center;
   gap: 4px;
   height: 34px;
-  padding: 0 12px;
+  padding: 0 9px;
   border-radius: 18px;
   border: 1px solid var(--dsw-alias-border-l2);
   background-color: transparent;
@@ -329,4 +336,95 @@
     opacity: 0.4;
     cursor: not-allowed;
   }
+}
+
+/* 提示词管理弹窗 */
+.promptModal {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.promptList {
+  display: flex;
+  flex-direction: column;
+}
+
+.promptEmpty {
+  padding: 12px 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.promptItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+
+  & + .promptItem {
+    box-shadow: inset 0 1px 0 var(--dsw-alias-border-l2);
+  }
+}
+
+.promptText {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.promptName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.promptPreview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.promptForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  box-shadow: inset 0 1px 0 var(--dsw-alias-border-l2);
+}
+
+.promptInput,
+.promptTextarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  outline: none;
+  resize: vertical;
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+  }
+}
+
+.promptSave {
+  align-self: flex-end;
+}
+
+.promptActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }

@@ -36,6 +36,27 @@ declare const styles: {
   readonly "importConfirmText": string;
   readonly "deleteConfirm": string;
   readonly "deleteActions": string;
+  readonly "subCell": string;
+  readonly "lanGroup": string;
+  readonly "lanInputs": string;
+  readonly "pairRow": string;
+  readonly "lanHost": string;
+  readonly "lanPort": string;
+  readonly "lanTags": string;
+  readonly "rulesInput": string;
+  readonly "ruleList": string;
+  readonly "ruleRow": string;
+  readonly "rulePattern": string;
+  readonly "ruleRemove": string;
+  readonly "ruleHint": string;
+  readonly "lanStatus": string;
+  readonly "lanError": string;
+  readonly "lanCell": string;
+  readonly "stackCell": string;
+  readonly "systemPrompt": string;
+  readonly "systemPromptInput": string;
+  readonly "systemPromptActions": string;
+  readonly "titleRow": string;
+  readonly "voiceSelect": string;
 };
 export = styles;
-

@@ -58,16 +58,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  opacity: 0;
-  transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
-
-  &:focus-within {
-    opacity: 1;
-  }
-}
-
-.alwaysShow {
-  opacity: 1;
 }
 
 .editor {

@@ -378,3 +378,20 @@
   color: var(--dsw-alias-label-secondary);
   font-size: 14px;
 }
+
+/* 动画代码块（Motion Canvas / JSXGraph）iframe 容器 */
+.md-render-frame {
+  padding: 16px;
+}
+
+.md-render-frame iframe {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+}
+
+.md-render-error {
+  color: var(--dsw-alias-state-error-primary);
+  word-break: break-all;
+}

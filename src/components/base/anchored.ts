@@ -28,6 +28,11 @@ export type AnchoredOptions = {
   align?: Align
   /** 水平方向的额外偏移，在按视口边缘收口之前叠加 */
   alignOffset?: number
+  /**
+   * 外部锚元素 ref：提供时用它测量与对齐（并原样返回），调用方可以自行控制
+   * 锚点位置（如把浮层锚到整个容器顶部而不是按钮上）。
+   */
+  anchorRef?: MutableRefObject<HTMLElement | null>
   /** 与触发元素之间的间距 */
   offset?: number
   /**
@@ -88,6 +93,7 @@ export const useAnchoredPosition = <T extends HTMLElement, F extends HTMLElement
     side = 'bottom',
     align = 'start',
     alignOffset = 0,
+    anchorRef: externalAnchorRef,
     offset = 4,
     maxHeight,
     minSpace = 160,
@@ -95,7 +101,9 @@ export const useAnchoredPosition = <T extends HTMLElement, F extends HTMLElement
     measureKey,
   }: AnchoredOptions = {}
 ) => {
-  const anchorRef = useRef<T | null>(null) as MutableRefObject<T | null>
+  const internalAnchorRef = useRef<T | null>(null) as MutableRefObject<T | null>
+  // 外部锚 ref 的元素类型由调用方保证与 T 一致（如 HTMLSpanElement），这里统一收窄返回
+  const anchorRef = (externalAnchorRef ?? internalAnchorRef) as MutableRefObject<T | null>
   const floatingRef = useRef<F | null>(null) as MutableRefObject<F | null>
   const [position, setPosition] = useState<AnchoredPosition | null>(null)
 

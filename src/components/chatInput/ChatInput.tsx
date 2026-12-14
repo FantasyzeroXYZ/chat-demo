@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { memo, useCallback, useEffect, useRef } from 'react'
 import {
   IconGlobeLanguageOutline14,
   IconPaperclipOutline16,
@@ -25,6 +25,8 @@ import { IconButton } from '../base/IconButton.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
+import { VirtualKeyboard } from './VirtualKeyboard.js'
+import { PromptButton } from './PromptButton.js'
 import { showToast } from '../base/toastState.js'
 import { ACCEPT, useUploads } from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
@@ -55,24 +57,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const search = useSettings((state) => state.search)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const togglesRef = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    const toggles = togglesRef.current
-    if (!toggles) {
-      return
-    }
-
-    const updateLabels = () => {
-      toggles.classList.remove(styles.collapsedToggles)
-      toggles.classList.toggle(styles.collapsedToggles, toggles.scrollWidth > toggles.clientWidth)
-    }
-
-    updateLabels()
-    const observer = new ResizeObserver(updateLabels)
-    observer.observe(toggles)
-    return () => observer.disconnect()
-  }, [t])
+  const keyboardAnchorRef = useRef<HTMLSpanElement>(null)
 
   const acceptFiles = (files: File[]) => {
     if (files.length === 0 || useChatStore.getState().importingHistory || !ensureApiKey()) {
@@ -161,6 +146,8 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         }
       }}
     >
+      {/* 虚拟键盘浮层的锚点：固定在输入容器顶部，浮层整条悬在输入栏上方而不遮输入框 */}
+      <span ref={keyboardAnchorRef} className={styles.keyboardAnchor} aria-hidden="true" />
       <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} />
       <div className={styles.textareaWrapper}>
         <textarea
@@ -200,8 +187,8 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         </div>
       </div>
       <div className={styles.functionRow}>
-        {/* 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
-        <div ref={togglesRef} className={styles.toggles}>
+        {/* 深度思考 / 智能搜索开关，只保留图标，tooltip 在按钮上方 */}
+        <div className={styles.toggles}>
           <Tooltip content={t('deactivatedThinkTooltip')}>
             <button
               type="button"
@@ -211,7 +198,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               onClick={() => setThinking(!thinking)}
             >
               <IconThinkOutline14 />
-              <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
             </button>
           </Tooltip>
           <Tooltip content={t('deactivatedSearchTooltip')}>
@@ -223,11 +209,19 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               onClick={() => setSearch(!search)}
             >
               <IconGlobeLanguageOutline14 />
-              <span className={styles.toggleLabel}>{t('search')}</span>
             </button>
           </Tooltip>
         </div>
         <div className={styles.right}>
+          <VirtualKeyboard
+            anchorRef={keyboardAnchorRef}
+            onInsert={(content) => setText(getDraft(sessionId).text + content)}
+            onBackspace={() => {
+              const current = getDraft(sessionId).text
+              setText(current.slice(0, -1))
+            }}
+          />
+          <PromptButton onInsert={(content) => setText(text ? `${text}\n${content}` : content)} />
           <VoiceButton
             status={voice.status}
             disabled={!voice.available}

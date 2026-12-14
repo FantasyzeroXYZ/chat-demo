@@ -29,7 +29,8 @@ export const createConfig = ({
   devServer,
 }: ConfigOptions = {}): Configuration => ({
   mode: dev ? 'development' : 'production',
-  entry: './src/main.tsx',
+  // anim 为动画运行时 iframe 的独立入口（sandbox 隔离，见 src/anim/runtime.ts）
+  entry: { main: './src/main.tsx', anim: './src/anim/runtime.ts' },
   output: {
     path: path.resolve(root, 'dist'),
     // 运行时按当前脚本地址推导资源路径，file:// 下异步 chunk、字体都按相对位置加载
@@ -78,15 +79,68 @@ export const createConfig = ({
     new rspack.HtmlRspackPlugin({
       template: './src/index.html',
       scriptLoading: 'defer',
+      chunks: ['main'],
       meta: { 'application-version': version },
+    }),
+    // 动画运行时页：仅包含 anim 入口，供 sandboxed iframe 加载
+    new rspack.HtmlRspackPlugin({
+      template: './src/anim/anim.html',
+      filename: 'anim.html',
+      scriptLoading: 'defer',
+      chunks: ['anim'],
     }),
     new rspack.DefinePlugin({ __API_ORIGIN__: JSON.stringify(apiOrigin) }),
     new rspack.CopyRspackPlugin({
-      patterns: [{ from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' }],
+      patterns: [
+        { from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' },
+        // abcjs 乐谱播放的钢琴音源（逐音符 mp3），soundFontUrl 指向运行时页相对路径
+        { from: path.resolve(root, 'src/anim/soundfonts'), to: 'soundfonts' },
+        // alphaTab 乐谱字体（Bravura）与合成音源（sonivox.sf3）。
+        // 字体 URL 由异步 chunk（publicPath: auto）相对推导，需与 async chunk 同目录各放一份；根目录一份兜底。
+        {
+          from: path.resolve(root, 'node_modules/@coderline/alphatab/dist/font/Bravura.woff'),
+          to: 'font/Bravura.woff',
+        },
+        {
+          from: path.resolve(root, 'node_modules/@coderline/alphatab/dist/font/Bravura.woff2'),
+          to: 'font/Bravura.woff2',
+        },
+        {
+          from: path.resolve(root, 'node_modules/@coderline/alphatab/dist/font/Bravura.otf'),
+          to: 'font/Bravura.otf',
+        },
+        {
+          from: path.resolve(root, 'node_modules/@coderline/alphatab/dist/font/Bravura.woff'),
+          to: 'static/js/async/font/Bravura.woff',
+        },
+        {
+          from: path.resolve(root, 'node_modules/@coderline/alphatab/dist/font/Bravura.woff2'),
+          to: 'static/js/async/font/Bravura.woff2',
+        },
+        {
+          from: path.resolve(root, 'node_modules/@coderline/alphatab/dist/font/Bravura.otf'),
+          to: 'static/js/async/font/Bravura.otf',
+        },
+        {
+          from: path.resolve(root, 'node_modules/@coderline/alphatab/dist/soundfont/sonivox.sf3'),
+          to: 'soundfont/sonivox.sf3',
+        },
+        // paper.js 官方 UMD 构建：运行时页以 script 注入方式加载（ESM 命名空间只读，无法 setup）
+        {
+          from: path.resolve(root, 'node_modules/paper/dist/paper-core.min.js'),
+          to: 'paper/paper-core.min.js',
+        },
+      ],
     }),
   ],
   performance: { hints: false },
-  devServer: { port: 8090, ...devServer },
+  devServer: {
+    port: 8090,
+    // 监听所有网卡，局域网设备可通过 http://<本机IP>:8090 访问
+    host: '0.0.0.0',
+    allowedHosts: 'all',
+    ...devServer,
+  },
 })
 
 // eslint-disable-next-line import/no-default-export

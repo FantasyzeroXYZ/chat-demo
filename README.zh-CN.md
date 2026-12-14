@@ -32,8 +32,14 @@ pnpm build
 - 多会话、自动标题、重命名与删除；编辑提问、重新生成和切换消息分支。
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
 - 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
-- Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。
+- Markdown、代码高亮、KaTeX 公式、Mermaid 图表，以及 p5 / D3 / ECharts / three.js / JSCAD / math.js / paper.js / ABC 乐谱 / JSXGraph 等可渲染代码块。
+- 助手回答一键加入 Anki（AnkiConnect），支持字段提取规则、AI 制卡转换与整理、卡片编辑预览、音频/图片/视频入卡。
+- 朗读可切换为局域网 MultiTTS（分句流式播放、自动朗读），上下文占用显示与手动压缩，会话级回答风格预设，提示词管理、虚拟输入键盘与手柄导航。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
+
+Anki 制卡与 MultiTTS 朗读由静态页面**直连本机服务**（`http://127.0.0.1:8765` / `:8774`，地址可在设置中修改），无需开发服务器代理，静态部署后同样可用。
+
+AnkiConnect 通常无需改配置：首次连接时 Anki 会弹出 **"A website wants to access to Anki"** 对话框，点 **Yes** 即自动把本站地址写入白名单，之后不再询问。若当时点了 No（尤其勾选了忽略后续请求），再去 AnkiConnect 插件配置的 `webCorsOriginList` 中手动加入本站地址即可。MultiTTS 需在自身设置中允许本站来源的跨域请求；安卓端在 [AnkiConnectAndroid](https://github.com/KamWithK/AnkiConnectAndroid) 的 CORS Host 中填写本站地址。手机浏览器中的 `127.0.0.1` 指向手机本机，若服务运行在电脑上请填电脑的局域网 IP。
 
 ## 数据
 
