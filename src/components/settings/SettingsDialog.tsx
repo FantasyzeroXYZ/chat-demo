@@ -265,6 +265,7 @@ const RENDER_FORMAT_LABELS: {
     | 'renderFormatMathjs'
     | 'renderFormatMusic'
     | 'renderFormatGeometry'
+    | 'renderFormatSvg'
 }[] = [
   { format: 'p5', labelKey: 'renderFormatP5' },
   { format: 'd3', labelKey: 'renderFormatD3' },
@@ -275,6 +276,7 @@ const RENDER_FORMAT_LABELS: {
   { format: 'mathjs', labelKey: 'renderFormatMathjs' },
   { format: 'abc', labelKey: 'renderFormatMusic' },
   { format: 'jsxgraph', labelKey: 'renderFormatGeometry' },
+  { format: 'svg', labelKey: 'renderFormatSvg' },
 ]
 
 /** 可视化渲染总开关：关闭时六格式行隐藏且不注入规范 */

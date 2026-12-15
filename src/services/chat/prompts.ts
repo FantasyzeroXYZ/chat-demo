@@ -150,6 +150,19 @@ const q = board.create('point', [4, 1], { name: 'B' })
 board.create('line', [p, q])
 board.create('circle', [p, q])
 \`\`\``,
+  svg: `### \`\`\`svg —— 矢量图（SVG）
+输出完整的 SVG 源码，必须是合法的 <svg> 根元素（含 xmlns="http://www.w3.org/2000/svg"、viewBox 与宽高），可用 rect/circle/path/text/linearGradient 等元素与内联样式绘制图标、示意图、图表、插画。不要输出 HTML 外壳、Markdown 或 JS，只输出 SVG 本身；不要引用外部图片/字体，确保离线可显示。
+
+示例：
+\`\`\`svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="480" height="240">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#6172d6"/><stop offset="1" stop-color="#9aa8f0"/>
+  </linearGradient></defs>
+  <rect x="10" y="10" width="220" height="100" rx="16" fill="url(#g)"/>
+  <text x="120" y="68" text-anchor="middle" fill="#fff" font-size="22">Hello SVG</text>
+</svg>
+\`\`\``,
 }
 
 /** 请求使用的系统提示词：用户自定义优先；仅注入已开启格式的规范 */

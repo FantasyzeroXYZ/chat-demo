@@ -20,6 +20,7 @@ export type RenderLang =
   | 'alphatab'
   | 'mathjs'
   | 'jsxgraph'
+  | 'svg'
 
 /**
  * 可视化代码块渲染：运行在 sandboxed iframe（anim.html 运行时页）中。

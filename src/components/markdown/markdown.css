@@ -395,3 +395,39 @@
   color: var(--dsw-alias-state-error-primary);
   word-break: break-all;
 }
+
+/* SVG 生图直接预览 */
+.md-svg-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  padding: 16px;
+  background: var(--dsw-static-neutral-bluish-50, transparent);
+}
+
+.md-svg-image {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+}
+
+.md-svg-download {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  padding: 6px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.md-svg-download:hover {
+  border-color: var(--dsw-alias-brand-primary);
+}
