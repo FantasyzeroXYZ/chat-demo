@@ -7,6 +7,7 @@ import {
   isHighlightLoaded,
   loadHighlight,
 } from '../../services/markdown/highlight.js'
+import { namedDownload, splitInfoString } from '../../services/markdown/previewName.js'
 import {
   IconCameraOutline16,
   IconCheckOutline16,
@@ -59,6 +60,7 @@ import styles from './CodeBlock.module.css'
 const CodeInfoRow = ({
   code,
   infostring,
+  previewName,
   showDiagram,
   onToggleDiagram,
   diagramLabel,
@@ -67,12 +69,15 @@ const CodeInfoRow = ({
   isAbc,
   isAlphaTab,
   isSvg,
+  mermaidSvg,
   isAnimated,
   recording,
   onToggleRecording,
 }: {
   code: string
   infostring: string
+  /** AI 为预览起的名称（来自 info string），用于下载命名 */
+  previewName: string
   showDiagram: boolean
   onToggleDiagram?: () => void
   /** 可渲染代码块的第一页签文案；缺省用 mermaid 文案 */
@@ -85,6 +90,8 @@ const CodeInfoRow = ({
   isAlphaTab?: boolean
   /** SVG：标题栏右侧提供下载按钮 */
   isSvg?: boolean
+  /** Mermaid 渲染后的 SVG（非空时提供下载按钮） */
+  mermaidSvg?: string
   /** 画布动画格式：支持录制 */
   isAnimated?: boolean
   recording?: boolean
@@ -92,6 +99,19 @@ const CodeInfoRow = ({
 }) => {
   const t = useTranslate()
   const [copied, setCopied] = useState(false)
+  const svgFilename = namedDownload(previewName, svgDownloadName(code), 'svg')
+  const downloadText = (content: string, filename: string, mime: string) => {
+    try {
+      const url = URL.createObjectURL(new Blob([content], { type: mime }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      showToast({ key: 'svgDownloadFailed' })
+    }
+  }
   return (
     <div className={styles.container}>
       {onToggleDiagram ? (
@@ -152,25 +172,29 @@ const CodeInfoRow = ({
             {isSvg ? (
               <IconButton
                 icon={<IconDownloadOutline16 />}
-                tooltip={t('svgDownloadNamed', { name: svgDownloadName(code) })}
-                onClick={() => {
-                  try {
-                    const url = URL.createObjectURL(
-                      new Blob([code], { type: 'image/svg+xml;charset=utf-8' })
-                    )
-                    const link = document.createElement('a')
-                    link.href = url
-                    link.download = `${svgDownloadName(code)}.svg`
-                    link.click()
-                    URL.revokeObjectURL(url)
-                  } catch {
-                    showToast({ key: 'svgDownloadFailed' })
-                  }
-                }}
+                tooltip={t('svgDownloadNamed', { name: svgFilename })}
+                onClick={() =>
+                  downloadText(code, svgFilename, 'image/svg+xml;charset=utf-8')
+                }
               />
             ) : null}
             <MakeCardButton front={code} back={code} />
           </>
+        ) : null}
+        {mermaidSvg ? (
+          <IconButton
+            icon={<IconDownloadOutline16 />}
+            tooltip={t('svgDownloadNamed', {
+              name: namedDownload(previewName, 'mermaid', 'svg'),
+            })}
+            onClick={() =>
+              downloadText(
+                mermaidSvg,
+                namedDownload(previewName, 'mermaid', 'svg'),
+                'image/svg+xml;charset=utf-8'
+              )
+            }
+          />
         ) : null}
         <IconButton
           icon={copied ? <IconCheckOutline16 /> : <IconCopyOutline16 />}
@@ -199,8 +223,9 @@ export const CodeBlock = memo(function CodeBlock({
   infostring: string
   loading?: boolean
 }) {
-  const isMermaid = infostring.toLowerCase() === 'mermaid'
-  const lowerLang = infostring.toLowerCase()
+  const { lang: infoLang, name: previewName } = splitInfoString(infostring)
+  const isMermaid = infoLang.toLowerCase() === 'mermaid'
+  const lowerLang = infoLang.toLowerCase()
   // 可渲染格式与库名一一对应。
   // 容错模型常见的标签变体：p5.js / p5js / d3.js / d3js；
   // 旧规范生成的 ```anim 按 p5 兼容渲染（迁移期兜底，新提示词不再输出该名字）
@@ -237,6 +262,8 @@ export const CodeBlock = memo(function CodeBlock({
     isVideo: boolean
   } | null>(null)
   const [recording, setRecording] = useState(false)
+  // Mermaid 渲染后的 SVG 源码（供标题栏下载按钮使用）
+  const [mermaidSvg, setMermaidSvg] = useState('')
   // 切换录制状态并触发实际的录制动作（iframe 抓流或 abc 音频录制）
   const toggleRecording = () => {
     setRecording((value) => !value)
@@ -247,7 +274,7 @@ export const CodeBlock = memo(function CodeBlock({
   // 语言包注册在全局 Prism 上，每次渲染直接判断；加载完成后触发一次重渲染
   const rerender = useReducer((n: number) => n + 1, 0)[1]
   const t = useTranslate()
-  const lang = getHighlightLang(infostring)
+  const lang = getHighlightLang(infoLang)
   const loaded = lang !== null && isHighlightLoaded(lang)
   useEffect(() => {
     if (lang === null || loaded) {
@@ -272,7 +299,8 @@ export const CodeBlock = memo(function CodeBlock({
       <div className="md-code-block-banner">
         <CodeInfoRow
           code={code}
-          infostring={infostring}
+          infostring={infoLang}
+          previewName={previewName}
           showDiagram={showDiagram}
           onToggleDiagram={isDiagram ? () => setShowDiagram((show) => !show) : undefined}
           diagramLabel={renderLang ? t(RENDER_TAB_KEYS[renderLang]) : undefined}
@@ -281,6 +309,7 @@ export const CodeBlock = memo(function CodeBlock({
           isAbc={renderLang === 'abc'}
           isAlphaTab={renderLang === 'alphatab'}
           isSvg={renderLang === 'svg'}
+          mermaidSvg={isMermaid ? mermaidSvg : ''}
           isAnimated={
             renderLang === 'p5' ||
             renderLang === 'three' ||
@@ -294,7 +323,7 @@ export const CodeBlock = memo(function CodeBlock({
         />
       </div>
       {isMermaid && showDiagram ? (
-        <MermaidDiagram code={code} loading={loading} />
+        <MermaidDiagram code={code} loading={loading} onSvg={setMermaidSvg} />
       ) : renderLang === 'alphatab' && showDiagram ? (
         // alphaTex 是声明式记谱数据（非可执行代码），直接在父页渲染，无需沙箱 iframe
         <AlphaTabScore code={code} loading={loading} onControls={setRenderControls} />
@@ -332,7 +361,11 @@ export const CodeBlock = memo(function CodeBlock({
               onClick={() => {
                 const link = document.createElement('a')
                 link.href = capture.url
-                link.download = capture.filename
+                link.download = namedDownload(
+                  previewName,
+                  capture.filename.replace(/\.[^.]+$/, ''),
+                  capture.filename.split('.').pop() ?? 'png'
+                )
                 link.click()
               }}
             >

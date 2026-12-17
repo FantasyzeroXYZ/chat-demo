@@ -7,15 +7,20 @@ import { renderMermaid } from '../../services/markdown/mermaid.js'
 export const MermaidDiagram = memo(function MermaidDiagram({
   code,
   loading,
+  onSvg,
 }: {
   code: string
   loading: boolean
+  /** 渲染成功后回传 SVG 源码，供标题栏下载按钮使用 */
+  onSvg?: (svg: string) => void
 }) {
   const t = useTranslate()
   const dark = useTheme() === 'dark'
   const [result, setResult] = useState({ svg: '', failedCode: null as string | null })
   const latestCodeRef = useRef(code)
   latestCodeRef.current = code
+  const onSvgRef = useRef(onSvg)
+  onSvgRef.current = onSvg
   // 流式阶段从 ref 取最新文本，避免每个片段都取消绘制；结束后立即绘制完整内容。
   const finalCode = loading ? null : code
 
@@ -33,6 +38,7 @@ export const MermaidDiagram = memo(function MermaidDiagram({
       if (svg && !cancelled) {
         displayedCode = input
         setResult({ svg, failedCode: null })
+        onSvgRef.current?.(svg)
       }
     }
 
