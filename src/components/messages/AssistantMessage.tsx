@@ -17,6 +17,7 @@ import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js
 import { ReadAloudButton } from './ReadAloudButton.js'
 import { CopyButton } from './CopyButton.js'
 import { MakeCardButton } from './MakeCardButton.js'
+import { UsageButton } from './UsageButton.js'
 import { ReplyArea } from './ReplyArea.js'
 import { useReplyView } from './useReplyView.js'
 import {
@@ -190,6 +191,7 @@ export const AssistantMessage = memo(function AssistantMessage({
                 regenerateReply(sessionId, message.id)
               }}
             />
+            <UsageButton usage={message.usage} model={message.model} sessionId={sessionId} />
           </div>
           {isLast && canContinueReply(message) ? (
             <Button
