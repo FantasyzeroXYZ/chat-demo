@@ -2,66 +2,11 @@
   display: inline-flex;
 }
 
-/* 顶栏胶囊：与相邻图标按钮同高，只显示数字，避免挤压标题 */
-.meter {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: 28px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 100px;
-  background: transparent;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition:
-    background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-    color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-
-  &:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-primary);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--dsw-alias-brand-primary);
-  }
-}
-
-.warn {
-  color: var(--dsw-alias-state-error-primary);
-}
-
-/* 顶栏内的迷你进度条：与数值同行，宽度固定 */
-.miniBar {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 56px;
-  height: 6px;
-  margin-right: 8px;
-  border-radius: 100px;
-  background: var(--dsw-alias-border-l2);
-  overflow: hidden;
-  vertical-align: middle;
-}
-
-.miniFill {
-  display: block;
-  height: 100%;
-  border-radius: 100px;
-  background: var(--dsw-alias-brand-primary);
-  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
 .panel {
   position: fixed;
   z-index: 900;
   box-sizing: border-box;
-  width: 288px;
+  width: 300px;
   padding: 16px;
   border-radius: 16px;
   background-color: var(--dsw-specific-menu);
@@ -78,57 +23,65 @@
   gap: 8px;
 }
 
+.headLeft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+}
+
 .title {
   font: var(--dsw-font-s-strong-14);
   color: var(--dsw-alias-label-primary);
+  white-space: nowrap;
 }
 
-.percent {
-  font-size: 12px;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.bar {
-  height: 4px;
-  margin: 10px 0 8px;
-  border-radius: 100px;
-  background: var(--dsw-alias-border-l2);
-  overflow: hidden;
-}
-
-.fill {
-  height: 100%;
-  border-radius: 100px;
-  background: var(--dsw-alias-brand-primary);
-  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.fillWarn {
-  background: var(--dsw-alias-state-error-primary);
+.badge {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
 }
 
 .total {
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 600;
+  font: var(--dsw-font-s-strong-14);
   font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-primary);
+  white-space: nowrap;
 }
 
-.window {
+.sub {
+  margin-top: 4px;
+  color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
-  font-weight: 400;
-  color: var(--dsw-alias-label-tertiary);
 }
 
-.detail {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 12px 0 0;
+.groups {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.group {
+  margin-top: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+
+.group:last-child {
+  border-bottom: none;
+}
+
+.groupTitle {
+  margin-bottom: 6px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
 }
 
 .row {
@@ -150,19 +103,30 @@
   line-height: 18px;
   font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-secondary);
+  text-align: right;
 }
 
-.hint {
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
 }
 
+.warn {
+  color: var(--dsw-alias-state-error-primary);
+}
+
 .actions {
   display: flex;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .action {
@@ -195,8 +159,16 @@
   }
 }
 
+.hint {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  text-align: center;
+}
+
 @media not all and (min-width: 768px) {
   .panel {
-    width: min(288px, calc(100vw - 24px));
+    width: min(300px, calc(100vw - 24px));
   }
 }

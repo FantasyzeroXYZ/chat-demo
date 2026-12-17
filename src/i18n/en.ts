@@ -348,6 +348,8 @@ export const en = {
   usageSubtotal: 'Amount',
   usageLengthUsed: 'Up to this turn, {percent}% of context used',
   usageLengthUnknown: 'Up to this turn',
+  sessionUsageTitle: 'Total cost for this chat',
+  sessionUsagePricing: 'Accumulated at each turn’s actual time and model rates',
   contextUsageTitle: 'Context usage',
   contextUsageUnknown: '—',
   contextUsageInput: 'Input (cache miss)',

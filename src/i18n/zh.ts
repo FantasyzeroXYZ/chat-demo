@@ -338,6 +338,8 @@ export const zh = {
   usageSubtotal: '金额',
   usageLengthUsed: '截至本轮，对话长度已用 {percent}%',
   usageLengthUnknown: '截至本轮',
+  sessionUsageTitle: '当前聊天总消耗额度',
+  sessionUsagePricing: '按各轮实际时段与模型价格累计计算',
   contextUsageTitle: '上下文占用',
   contextUsageUnknown: '—',
   contextUsageInput: '输入（未命中缓存）',

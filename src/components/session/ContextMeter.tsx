@@ -2,28 +2,33 @@ import clsx from 'clsx'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
-import {
-  formatTokens,
-  getContextRatio,
-  getContextUsage,
-  MAX_OUTPUT_TOKENS,
-} from '../../services/chat/contextUsage.js'
+import { getContextRatio, getContextUsage } from '../../services/chat/contextUsage.js'
 import { COMPACT_KEEP_ROUNDS } from '../../services/chat/compaction.js'
+import {
+  calcSessionCost,
+  formatCost,
+  formatTokenCount,
+  type CostItem,
+} from '../../services/chat/usageCost.js'
 import { cancelCompaction, compactContext, useChatStore } from '../../services/chat/store.js'
 import type { Session } from '../../services/chat/types.js'
 import { useAnchoredPosition, useDismiss } from '../base/anchored.js'
+import { IconButton } from '../base/IconButton.js'
+import { IconDataOutline16 } from '../base/icons.js'
 import { showToast } from '../base/toastState.js'
 import styles from './ContextMeter.module.css'
 
-/** 超过该比例后数字转为警示色，提示考虑压缩 */
+/** 超过该比例后对话长度转为警示色，提示考虑压缩 */
 const WARN_RATIO = 80
 
 /**
- * 上下文占用指示器：数值取当前分支最近一轮响应的 usage（官方口径：总输入 = 未命中 + 缓存命中，
- * 再加上本轮输出，输出会作为历史进入下一轮）。浮层里可主动把更早的对话压缩成摘要。
+ * 当前聊天总消耗额度：图标按钮 + 浮层。金额按会话当前分支每条回复的实际模型与
+ * 高峰/空闲时段计价后累加，口径与消息操作栏的「本轮消耗额度」一致。
+ * 浮层底部保留原有的上下文占用与压缩入口。
  */
 export const ContextMeter = ({ session }: { session: Session }) => {
   const t = useTranslate()
+  const cost = calcSessionCost(session)
   const usage = getContextUsage(session)
   const ratio = getContextRatio(usage)
   const compacting = useChatStore((state) => state.compacting[session.id] === true)
@@ -33,17 +38,6 @@ export const ContextMeter = ({ session }: { session: Session }) => {
     { side: 'bottom', align: 'end', offset: 8 }
   )
   useDismiss(open, [anchorRef, floatingRef], () => setOpen(false))
-
-  const remaining = usage.used === null ? null : Math.max(0, usage.window - usage.used)
-  // 压缩后的 usage 属于压缩前那一轮，明细同样已经过期，统一显示为未知
-  const detail = (value: number) => (usage.afterCompaction ? null : value)
-  const rows = [
-    { label: t('contextUsageInput'), value: detail(usage.input) },
-    { label: t('contextUsageCached'), value: detail(usage.cached) },
-    { label: t('contextUsageOutput'), value: detail(usage.output) },
-    { label: t('contextUsageWindow'), value: usage.window },
-    { label: t('contextUsageRemaining'), value: remaining },
-  ]
 
   const runCompact = async () => {
     const result = await compactContext(session.id)
@@ -56,25 +50,34 @@ export const ContextMeter = ({ session }: { session: Session }) => {
     }
   }
 
+  const group = (title: string, item: CostItem) => (
+    <div className={styles.group}>
+      <div className={styles.groupTitle}>{title}</div>
+      <div className={styles.row}>
+        <span className={styles.label}>{t('usageUnitPrice')}</span>
+        <span className={styles.value}>{t('usagePricePerMillion', { price: item.price })}</span>
+      </div>
+      <div className={styles.row}>
+        <span className={styles.label}>{t('usageAmount')}</span>
+        <span className={styles.value}>{t('usageTokens', { count: formatTokenCount(item.tokens) })}</span>
+      </div>
+      <div className={styles.row}>
+        <span className={styles.label}>{t('usageSubtotal')}</span>
+        <span className={styles.value}>{formatCost(item.amount)}</span>
+      </div>
+    </div>
+  )
+
   return (
     <>
       <span ref={anchorRef} className={styles.anchor}>
-        <button
-          type="button"
-          className={clsx(styles.meter, ratio !== null && ratio >= WARN_RATIO && styles.warn)}
-          aria-label={t('contextUsageTitle')}
+        <IconButton
+          icon={<IconDataOutline16 />}
+          tooltip={t('sessionUsageTitle')}
+          tooltipPlacement="bottom"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-        >
-          {/* 进度条形式：条形占用 + 数值；无 usage（如导入的历史）时只显示空条 */}
-          <span className={styles.miniBar}>
-            <span
-              className={clsx(styles.miniFill, ratio !== null && ratio >= WARN_RATIO && styles.fillWarn)}
-              style={{ width: `${Math.min(100, ratio ?? 0)}%` }}
-            />
-          </span>
-          {usage.used === null ? null : formatTokens(usage.used)}
-        </button>
+        />
       </span>
       {open
         ? createPortal(
@@ -83,51 +86,30 @@ export const ContextMeter = ({ session }: { session: Session }) => {
               className={styles.panel}
               style={{ left: position?.left, top: position?.top }}
               role="dialog"
-              aria-label={t('contextUsageTitle')}
+              aria-label={t('sessionUsageTitle')}
             >
               <div className={styles.head}>
-                <span className={styles.title}>{t('contextUsageTitle')}</span>
-                <span
-                  className={clsx(
-                    styles.percent,
-                    ratio !== null && ratio >= WARN_RATIO && styles.warn
-                  )}
-                >
-                  {ratio === null ? t('contextUsageUnknown') : `${ratio.toFixed(1)}%`}
+                <div className={styles.headLeft}>
+                  <IconDataOutline16 />
+                  <span className={styles.title}>{t('sessionUsageTitle')}</span>
+                  <span className={styles.badge}>{t('usageFree')}</span>
+                </div>
+                <span className={styles.total}>{formatCost(cost.total)}</span>
+              </div>
+              <div className={styles.sub}>{t('sessionUsagePricing')}</div>
+              <div className={styles.groups}>
+                {group(t('usageCacheHit'), cost.cacheRead)}
+                {group(t('usageCacheMiss'), cost.cacheMiss)}
+                {group(t('usageOutput'), cost.output)}
+              </div>
+              <div className={styles.footer}>
+                <span className={clsx(ratio !== null && ratio >= WARN_RATIO && styles.warn)}>
+                  {ratio === null
+                    ? t('usageLengthUnknown')
+                    : t('usageLengthUsed', { percent: ratio.toFixed(0) })}
                 </span>
               </div>
-              <div className={styles.bar}>
-                <div
-                  className={clsx(
-                    styles.fill,
-                    ratio !== null && ratio >= WARN_RATIO && styles.fillWarn
-                  )}
-                  style={{ width: `${Math.min(100, ratio ?? 0)}%` }}
-                />
-              </div>
-              <div className={styles.total}>
-                {usage.used === null ? t('contextUsageUnknown') : formatTokens(usage.used)}
-                <span className={styles.window}> / {formatTokens(usage.window)}</span>
-              </div>
-              <dl className={styles.detail}>
-                {rows.map((row) => (
-                  <div key={row.label} className={styles.row}>
-                    <dt className={styles.label}>{row.label}</dt>
-                    <dd className={styles.value}>
-                      {row.value === null ? t('contextUsageUnknown') : formatTokens(row.value)}
-                    </dd>
-                  </div>
-                ))}
-                <div className={styles.row}>
-                  <dt className={styles.label}>{t('contextUsageMaxOutput')}</dt>
-                  <dd className={styles.value}>{formatTokens(MAX_OUTPUT_TOKENS)}</dd>
-                </div>
-              </dl>
-              <div className={styles.hint}>
-                {usage.afterCompaction || session.compaction
-                  ? t('contextUsageCompacted')
-                  : t('contextUsageHint')}
-              </div>
+              {/* 保留原有上下文压缩入口 */}
               <div className={styles.actions}>
                 {session.compaction ? (
                   <button

@@ -1,4 +1,6 @@
 import type { ChatModel, MessageUsage } from '../api/types.js'
+import { getVisibleMessages } from './branches.js'
+import type { Session } from './types.js'
 
 /**
  * 本轮消耗额度：价格取自 DeepSeek 官方「模型 & 价格」页（元 / 百万 tokens）。
@@ -91,6 +93,43 @@ export const calcUsageCost = (
     cacheMiss,
     output,
   }
+}
+
+/** 会话累计消耗：把当前分支每条带 usage 的回复按各自模型与时段计价后累加 */
+export type SessionCost = UsageCost & { rounds: number }
+
+export const calcSessionCost = (session: Session): SessionCost => {
+  const empty = (): CostItem => ({ price: 0, tokens: 0, amount: 0 })
+  const result: SessionCost = {
+    free: false,
+    peak: false,
+    total: 0,
+    rounds: 0,
+    cacheRead: empty(),
+    cacheMiss: empty(),
+    output: empty(),
+  }
+  for (const message of getVisibleMessages(session)) {
+    if (message.role !== 'assistant' || !message.usage) {
+      continue
+    }
+    const cost = calcUsageCost(message.usage, message.model, message.createdAt)
+    if (!cost) {
+      continue
+    }
+    result.rounds++
+    for (const key of ['cacheRead', 'cacheMiss', 'output'] as const) {
+      result[key].tokens += cost[key].tokens
+      result[key].amount += cost[key].amount
+    }
+    result.total += cost.total
+  }
+  // 累计消耗跨多个时段与模型，单价以加权平均展示（金额/token 折算到每百万）
+  for (const key of ['cacheRead', 'cacheMiss', 'output'] as const) {
+    const part = result[key]
+    part.price = part.tokens > 0 ? (part.amount / part.tokens) * 1_000_000 : 0
+  }
+  return result
 }
 
 /** 金额展示：与官方一致保留 8 位小数并去掉末尾 0，0 显示 0 */
