@@ -32,7 +32,7 @@ pnpm build
 - 多会话、自动标题、重命名与删除；编辑提问、重新生成和切换消息分支。
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
 - 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
-- Markdown、代码高亮、KaTeX 公式、Mermaid 图表，以及 p5 / D3 / ECharts / three.js / JSCAD / math.js / paper.js / ABC 乐谱 / JSXGraph 等可渲染代码块。
+- Markdown、代码高亮、KaTeX 公式、Mermaid 图表，以及 p5 / D3 / ECharts / three.js / JSCAD / math.js / paper.js / ABC 乐谱 / JSXGraph / SVG 等可渲染代码块；SVG 生成后可在页面内直接预览并下载。
 - 助手回答一键加入 Anki（AnkiConnect），支持字段提取规则、AI 制卡转换与整理、卡片编辑预览、音频/图片/视频入卡。
 - 朗读可切换为局域网 MultiTTS（分句流式播放、自动朗读），上下文占用显示与手动压缩，会话级回答风格预设，提示词管理、虚拟输入键盘与手柄导航。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。

@@ -88,6 +88,7 @@ export type RenderFormat =
   | 'abc'
   | 'alphatab'
   | 'jsxgraph'
+  | 'svg'
 export const RENDER_FORMATS: RenderFormat[] = [
   'p5',
   'd3',
@@ -99,6 +100,7 @@ export const RENDER_FORMATS: RenderFormat[] = [
   'abc',
   'alphatab',
   'jsxgraph',
+  'svg',
 ]
 
 const DEFAULT_RENDER_FORMATS: Record<RenderFormat, boolean> = {
@@ -112,6 +114,7 @@ const DEFAULT_RENDER_FORMATS: Record<RenderFormat, boolean> = {
   abc: false,
   alphatab: false,
   jsxgraph: false,
+  svg: false,
 }
 
 const KEYS = {

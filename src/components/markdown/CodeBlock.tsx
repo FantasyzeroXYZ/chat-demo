@@ -17,6 +17,7 @@ import {
 import { showToast } from '../base/toastState.js'
 import { copyText } from '../../utils/clipboard.js'
 import { AlphaTabScore } from './AlphaTabScore.js'
+import { SvgDiagram } from './SvgDiagram.js'
 import { MermaidDiagram } from './MermaidDiagram.js'
 import { RenderDiagram, type RenderControls, type RenderLang } from './RenderDiagram.js'
 import { MakeCardButton } from '../messages/MakeCardButton.js'
@@ -37,6 +38,7 @@ const RENDER_TAB_KEYS: Record<
   | 'renderTabMusic'
   | 'renderTabAlphatab'
   | 'renderTabGeometry'
+  | 'renderTabSvg'
 > = {
   p5: 'renderTabP5',
   d3: 'renderTabD3',
@@ -48,6 +50,7 @@ const RENDER_TAB_KEYS: Record<
   abc: 'renderTabMusic',
   alphatab: 'renderTabAlphatab',
   jsxgraph: 'renderTabGeometry',
+  svg: 'renderTabSvg',
 }
 import styles from './CodeBlock.module.css'
 
@@ -198,7 +201,9 @@ export const CodeBlock = memo(function CodeBlock({
                       ? 'alphatab'
                       : lowerLang === 'jsxgraph' || lowerLang === 'geometry'
                         ? 'jsxgraph'
-                        : null
+                        : lowerLang === 'svg'
+                          ? 'svg'
+                          : null
   const isDiagram = isMermaid || renderLang !== null
   const [showDiagram, setShowDiagram] = useState(true)
   // 截图 / 录制结果悬浮框
@@ -268,6 +273,9 @@ export const CodeBlock = memo(function CodeBlock({
       ) : renderLang === 'alphatab' && showDiagram ? (
         // alphaTex 是声明式记谱数据（非可执行代码），直接在父页渲染，无需沙箱 iframe
         <AlphaTabScore code={code} loading={loading} onControls={setRenderControls} />
+      ) : renderLang === 'svg' && showDiagram ? (
+        // SVG 是声明式标记（非可执行代码），直接在父页预览，无需沙箱 iframe
+        <SvgDiagram code={code} loading={loading} />
       ) : renderLang && showDiagram ? (
         <RenderDiagram
           code={code}
