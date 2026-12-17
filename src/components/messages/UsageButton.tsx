@@ -1,23 +1,21 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import type { ChatModel, MessageUsage } from '../../services/api/types.js'
 import { getContextRatio, getContextUsage } from '../../services/chat/contextUsage.js'
+import { calcUsageCost } from '../../services/chat/usageCost.js'
 import { useChatStore } from '../../services/chat/store.js'
-import {
-  calcUsageCost,
-  formatCost,
-  formatTokenCount,
-  type CostItem,
-} from '../../services/chat/usageCost.js'
 import { useAnchoredPosition, useDismiss } from '../base/anchored.js'
+import { BottomSheet } from '../base/BottomSheet.js'
 import { IconButton } from '../base/IconButton.js'
 import { IconDataOutline16 } from '../base/icons.js'
+import { CostPanel } from './CostPanel.js'
 import styles from './UsageButton.module.css'
 
 /**
- * 本轮消耗额度：图标按钮 + 浮层。金额按 deepseek-flash 高峰时段单价从本轮 usage 计算。
- * 底部占比取当前分支最近一轮的上下文用量，与顶部 ContextMeter 口径一致。
+ * 本轮消耗额度：图标按钮 + 浮层。金额按本轮模型与高峰/空闲时段单价从 usage 计算。
+ * 桌面为锚定浮层，移动端为底部抽屉；两者共用 CostPanel 展示明细。
  */
 export const UsageButton = ({
   usage,
@@ -32,6 +30,7 @@ export const UsageButton = ({
 }) => {
   const t = useTranslate()
   const cost = calcUsageCost(usage, model, createdAt)
+  const isMobile = useIsMobile()
   const [open, setOpen] = useState(false)
   const { anchorRef, floatingRef, position } = useAnchoredPosition<HTMLSpanElement, HTMLDivElement>(
     open,
@@ -44,23 +43,19 @@ export const UsageButton = ({
   if (!cost) {
     return null
   }
-
-  const group = (title: string, item: CostItem) => (
-    <div className={styles.group}>
-      <div className={styles.groupTitle}>{title}</div>
-      <div className={styles.row}>
-        <span className={styles.label}>{t('usageUnitPrice')}</span>
-        <span className={styles.value}>{t('usagePricePerMillion', { price: item.price })}</span>
-      </div>
-      <div className={styles.row}>
-        <span className={styles.label}>{t('usageAmount')}</span>
-        <span className={styles.value}>{t('usageTokens', { count: formatTokenCount(item.tokens) })}</span>
-      </div>
-      <div className={styles.row}>
-        <span className={styles.label}>{t('usageSubtotal')}</span>
-        <span className={styles.value}>{formatCost(item.amount)}</span>
-      </div>
-    </div>
+  const close = () => setOpen(false)
+  const panel = (
+    <CostPanel
+      cost={cost}
+      title={t('usageTitle')}
+      pricing={t(cost.peak ? 'usagePeakPricing' : 'usageOffPeakPricing')}
+      notice={t(cost.peak ? 'usageOffPeakHint' : 'usagePeakHint')}
+      footer={
+        ratio === null
+          ? t('usageLengthUnknown')
+          : t('usageLengthUsed', { percent: ratio.toFixed(0) })
+      }
+    />
   )
 
   return (
@@ -74,42 +69,24 @@ export const UsageButton = ({
           onClick={() => setOpen((value) => !value)}
         />
       </span>
-      {open
-        ? createPortal(
-            <div
-              ref={floatingRef}
-              className={styles.panel}
-              style={{ left: position?.left, top: position?.top }}
-              role="dialog"
-              aria-label={t('usageTitle')}
-            >
-              <div className={styles.head}>
-                <div className={styles.headLeft}>
-                  <IconDataOutline16 />
-                  <span className={styles.title}>{t('usageTitle')}</span>
-                  <span className={styles.badge}>{t('usageFree')}</span>
-                </div>
-                <span className={styles.total}>{formatCost(cost.total)}</span>
-              </div>
-              <div className={styles.sub}>
-                {t(cost.peak ? 'usagePeakPricing' : 'usageOffPeakPricing')}
-              </div>
-              <div className={styles.notice}>
-                {t(cost.peak ? 'usageOffPeakHint' : 'usagePeakHint')}
-              </div>
-              {group(t('usageCacheHit'), cost.cacheRead)}
-              {group(t('usageCacheMiss'), cost.cacheMiss)}
-              {group(t('usageOutput'), cost.output)}
-              <div className={styles.footer}>
-                <span className={styles.spinner} aria-hidden="true" />
-                {ratio === null
-                  ? t('usageLengthUnknown')
-                  : t('usageLengthUsed', { percent: ratio.toFixed(0) })}
-              </div>
-            </div>,
-            document.body
-          )
-        : null}
+      {isMobile ? (
+        <BottomSheet open={open} onClose={close} label={t('usageTitle')}>
+          {panel}
+        </BottomSheet>
+      ) : open ? (
+        createPortal(
+          <div
+            ref={floatingRef}
+            className={styles.panel}
+            style={{ left: position?.left, top: position?.top }}
+            role="dialog"
+            aria-label={t('usageTitle')}
+          >
+            {panel}
+          </div>,
+          document.body
+        )
+      ) : null}
     </>
   )
 }

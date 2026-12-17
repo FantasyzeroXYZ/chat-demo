@@ -172,3 +172,7 @@
     width: min(300px, calc(100vw - 24px));
   }
 }
+
+.footerActions {
+  margin-top: 12px;
+}

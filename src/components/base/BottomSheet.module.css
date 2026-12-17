@@ -1,0 +1,46 @@
+.overlay {
+  --overlay-opacity: 0.4;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  background-color: rgba(0, 0, 0, var(--overlay-opacity));
+}
+
+.sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 88vh;
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  background-color: var(--dsw-specific-menu);
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.12);
+  animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0.6;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.handle {
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 20px;
+  border-radius: 100px;
+  background: var(--dsw-alias-border-l2);
+}
+
+.content {
+  max-height: calc(88vh - 70px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
