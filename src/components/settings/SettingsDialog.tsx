@@ -4,6 +4,7 @@ import {
   IconCardOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
+  IconLinkOutline16,
   IconLoadingOutline16,
   IconPlayMediaOutline16,
   IconSettingsOutline16,
@@ -66,6 +67,11 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     value: 'anki',
     label: 'settingDialogAsideAnkiOptionLabel',
     icon: <IconCardOutline16 />,
+  },
+  {
+    value: 'about',
+    label: 'settingDialogAsideAboutOptionLabel',
+    icon: <IconLinkOutline16 />,
   },
 ]
 
@@ -146,8 +152,10 @@ const SettingsContent = ({
             </>
           ) : section === 'tts' ? (
             <TtsSettings />
-          ) : (
+          ) : section === 'anki' ? (
             <AnkiSettings />
+          ) : (
+            <AboutSettings />
           )}
         </div>
       </Modal>
@@ -485,6 +493,64 @@ const SettingCell = ({
       </div>
       {action}
     </div>
+  )
+}
+
+/** 关于项目：项目网址、仓库、上游仓库、作者、许可证与版本等 */
+const AboutSettings = () => {
+  const t = useTranslate()
+  const links: { label: TranslationKey; url: string; text: string }[] = [
+    { label: 'aboutWebsite', url: 'https://fantasyzeroxyz.github.io/chat-demo/', text: 'AI-Anki-chat' },
+    {
+      label: 'aboutRepository',
+      url: 'https://github.com/FantasyzeroXYZ/chat-demo',
+      text: 'FantasyzeroXYZ/chat-demo',
+    },
+    {
+      label: 'aboutUpstream',
+      url: 'https://github.com/deepseek-ai/chat-demo',
+      text: 'deepseek-ai/chat-demo',
+    },
+    { label: 'aboutAuthor', url: 'https://github.com/FantasyzeroXYZ', text: 'FantasyzeroXYZ' },
+  ]
+  return (
+    <>
+      <div className={styles.aboutTitle}>{t('aboutTitle')}</div>
+      <div className={styles.description}>{t('aboutDescription')}</div>
+      {links.map((link) => (
+        <SettingCell
+          key={link.label}
+          label={t(link.label)}
+          status={null}
+          action={
+            <a
+              className={styles.aboutLink}
+              href={link.url}
+              target="_blank"
+              rel="noreferrer"
+              title={link.url}
+            >
+              {link.text}
+            </a>
+          }
+        />
+      ))}
+      <SettingCell
+        label={t('aboutLicense')}
+        status={null}
+        action={
+          <a
+            className={styles.aboutLink}
+            href="https://opensource.org/license/mit"
+            target="_blank"
+            rel="noreferrer"
+          >
+            MIT
+          </a>
+        }
+      />
+      <SettingCell label={t('aboutVersion')} status={null} action={<span>{__APP_VERSION__}</span>} />
+    </>
   )
 }
 
