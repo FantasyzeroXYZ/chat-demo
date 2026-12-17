@@ -1,5 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslate } from '../../i18n/index.js'
 import { ensureKatex, type Katex } from '../../services/markdown/katex.js'
+import { CopyButton } from '../messages/CopyButton.js'
+import { MakeCardButton } from '../messages/MakeCardButton.js'
 
 /** renderToString 外层包裹的标签，组件自己渲染外层，这里切掉 */
 const KATEX_WRAPPER = {
@@ -47,14 +50,41 @@ const useMathHtml = (input: string, isInline: boolean): MathHtmlResult => {
 }
 
 export const MathBlock = memo(function MathBlock({ value }: { value: string }) {
+  const t = useTranslate()
   const { html, renderMode } = useMathHtml(value, false)
-  if (renderMode === 'fallback') {
-    return <p className="ds-markdown-paragraph">{html}</p>
-  }
+  const [showSource, setShowSource] = useState(false)
   return (
-    <span className="katex-display ds-markdown-math">
-      <span className="katex" dangerouslySetInnerHTML={{ __html: html }}></span>
-    </span>
+    <div className="md-code-block">
+      <div className="md-code-block-banner">
+        <div className="md-code-block-switch" aria-label={t('mathSwitchLabel')}>
+          <button
+            type="button"
+            aria-pressed={!showSource}
+            onClick={() => setShowSource(false)}
+          >
+            {t('mathPreview')}
+          </button>
+          <button type="button" aria-pressed={showSource} onClick={() => setShowSource(true)}>
+            {t('mathSource')}
+          </button>
+        </div>
+        <div className="md-code-block-actions">
+          <CopyButton text={value} />
+          <MakeCardButton front={value} back={value} />
+        </div>
+      </div>
+      {showSource ? (
+        <pre>{value}</pre>
+      ) : renderMode === 'fallback' ? (
+        <div className="math-preview">
+          <span>{html}</span>
+        </div>
+      ) : (
+        <div className="math-preview">
+          <span className="katex" dangerouslySetInnerHTML={{ __html: html }}></span>
+        </div>
+      )}
+    </div>
   )
 })
 

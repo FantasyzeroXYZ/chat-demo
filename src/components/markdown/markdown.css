@@ -414,3 +414,20 @@
   object-fit: contain;
 }
 
+
+/* 数学公式预览块（与代码块同款标题栏） */
+.md-code-block-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+}
+
+.math-preview {
+  display: block;
+  padding: 16px;
+  text-align: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
