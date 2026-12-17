@@ -296,6 +296,7 @@ export const en = {
   renderFormatMathjs: 'Calculations (math.js)',
   renderFormatSvg: 'Vector graphics (SVG)',
   svgDownload: 'Download SVG',
+  svgDownloadNamed: 'Download SVG: {name}',
   svgDownloadFailed: 'Download failed',
   svgInvalid: 'Invalid SVG: content must contain an <svg> root element',
   systemPromptDescription: 'Takes effect on the next reply; save empty to reset',

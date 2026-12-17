@@ -152,10 +152,12 @@ board.create('circle', [p, q])
 \`\`\``,
   svg: `### \`\`\`svg —— 矢量图（SVG）
 输出完整的 SVG 源码，必须是合法的 <svg> 根元素（含 xmlns="http://www.w3.org/2000/svg"、viewBox 与宽高），可用 rect/circle/path/text/linearGradient 等元素与内联样式绘制图标、示意图、图表、插画。不要输出 HTML 外壳、Markdown 或 JS，只输出 SVG 本身；不要引用外部图片/字体，确保离线可显示。
+**在 <svg> 根节点内第一行写 <title>简短名称</title>**（2–20 字，概括图形主题，不含路径或特殊符号），它作为预览名称与下载文件名（自动加 .svg）。
 
 示例：
 \`\`\`svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="480" height="240">
+  <title>渐变问候卡片</title>
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#6172d6"/><stop offset="1" stop-color="#9aa8f0"/>
   </linearGradient></defs>

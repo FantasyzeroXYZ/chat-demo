@@ -18,7 +18,7 @@ import {
 import { showToast } from '../base/toastState.js'
 import { copyText } from '../../utils/clipboard.js'
 import { AlphaTabScore } from './AlphaTabScore.js'
-import { SvgDiagram } from './SvgDiagram.js'
+import { SvgDiagram, svgDownloadName } from './SvgDiagram.js'
 import { MermaidDiagram } from './MermaidDiagram.js'
 import { RenderDiagram, type RenderControls, type RenderLang } from './RenderDiagram.js'
 import { MakeCardButton } from '../messages/MakeCardButton.js'
@@ -152,7 +152,7 @@ const CodeInfoRow = ({
             {isSvg ? (
               <IconButton
                 icon={<IconDownloadOutline16 />}
-                tooltip={t('svgDownload')}
+                tooltip={t('svgDownloadNamed', { name: svgDownloadName(code) })}
                 onClick={() => {
                   try {
                     const url = URL.createObjectURL(
@@ -160,7 +160,7 @@ const CodeInfoRow = ({
                     )
                     const link = document.createElement('a')
                     link.href = url
-                    link.download = 'image.svg'
+                    link.download = `${svgDownloadName(code)}.svg`
                     link.click()
                     URL.revokeObjectURL(url)
                   } catch {

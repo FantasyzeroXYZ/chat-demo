@@ -286,6 +286,7 @@ export const zh = {
   renderFormatMathjs: '计算（math.js）',
   renderFormatSvg: '矢量图（SVG）',
   svgDownload: '下载 SVG',
+  svgDownloadNamed: '下载 SVG：{name}',
   svgDownloadFailed: '下载失败',
   svgInvalid: '无效的 SVG：内容需包含 <svg> 根元素',
   systemPromptDescription: '修改后下一轮对话生效；清空保存即恢复默认',
