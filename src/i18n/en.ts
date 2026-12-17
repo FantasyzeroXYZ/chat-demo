@@ -47,6 +47,7 @@ export const en = {
   mathSwitchLabel: 'Formula view switch',
   mathPreview: 'Formula',
   mathSource: 'LaTeX',
+  codeEditorLabel: 'Edit code; the preview updates live',
   mermaidEmpty: 'This diagram is empty.',
   mermaidLoading: 'Rendering diagram...',
   mermaidRenderFail: 'Mermaid rendering failed.',

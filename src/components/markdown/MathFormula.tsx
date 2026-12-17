@@ -52,7 +52,14 @@ const useMathHtml = (input: string, isInline: boolean): MathHtmlResult => {
 
 export const MathBlock = memo(function MathBlock({ value }: { value: string }) {
   const t = useTranslate()
-  const { html, renderMode } = useMathHtml(value, false)
+  const [currentValue, setCurrentValue] = useState(value)
+  const editedRef = useRef(false)
+  useEffect(() => {
+    if (!editedRef.current) {
+      setCurrentValue(value)
+    }
+  }, [value])
+  const { html, renderMode } = useMathHtml(currentValue, false)
   const [showSource, setShowSource] = useState(false)
   return (
     <div className="md-code-block">
@@ -70,13 +77,22 @@ export const MathBlock = memo(function MathBlock({ value }: { value: string }) {
           </button>
         </div>
         <div className="md-code-block-actions">
-          <CollectButton content={value} />
-          <CopyButton text={value} />
-          <MakeCardButton front={value} back={value} />
+          <CollectButton content={currentValue} />
+          <CopyButton text={currentValue} />
+          <MakeCardButton front={currentValue} back={currentValue} />
         </div>
       </div>
       {showSource ? (
-        <pre>{value}</pre>
+        <textarea
+          className="md-code-editor"
+          aria-label={t('codeEditorLabel')}
+          spellCheck={false}
+          value={currentValue}
+          onChange={(event) => {
+            editedRef.current = true
+            setCurrentValue(event.target.value)
+          }}
+        />
       ) : renderMode === 'fallback' ? (
         <div className="math-preview">
           <span>{html}</span>

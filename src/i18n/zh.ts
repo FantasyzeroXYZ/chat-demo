@@ -43,6 +43,7 @@ export const zh = {
   mathSwitchLabel: '公式视图切换',
   mathPreview: '公式',
   mathSource: 'LaTeX',
+  codeEditorLabel: '编辑代码，修改后预览实时更新',
   mermaidEmpty: '图表为空',
   mermaidLoading: '图表生成中...',
   mermaidRenderFail: '渲染失败',

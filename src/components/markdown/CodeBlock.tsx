@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { useTranslate } from '../../i18n/index.js'
-import { memo, useEffect, useMemo, useReducer, useState } from 'react'
+import { memo, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import Prism from 'prismjs'
 import {
   getHighlightLang,
@@ -261,6 +261,14 @@ export const CodeBlock = memo(function CodeBlock({
                           ? 'svg'
                           : null
   const isDiagram = isMermaid || renderLang !== null
+  // 可编辑代码：流式期间跟随 props.code，用户手动编辑后以其为准，改动实时驱动预览
+  const [currentCode, setCurrentCode] = useState(code)
+  const editedRef = useRef(false)
+  useEffect(() => {
+    if (!editedRef.current) {
+      setCurrentCode(code)
+    }
+  }, [code])
   const [showDiagram, setShowDiagram] = useState(true)
   // 截图 / 录制结果悬浮框
   const [capture, setCapture] = useState<{
@@ -299,13 +307,13 @@ export const CodeBlock = memo(function CodeBlock({
   }, [lang, loaded, rerender])
   const renderedHtml = useMemo(() => {
     const name = lang !== null && loaded ? lang : 'plaintext'
-    return Prism.highlight(code, Prism.languages[name], name)
-  }, [code, lang, loaded])
+    return Prism.highlight(currentCode, Prism.languages[name], name)
+  }, [currentCode, lang, loaded])
   return (
     <div className="md-code-block">
       <div className="md-code-block-banner">
         <CodeInfoRow
-          code={code}
+          code={currentCode}
           infostring={infoLang}
           previewName={previewName}
           showDiagram={showDiagram}
@@ -330,20 +338,32 @@ export const CodeBlock = memo(function CodeBlock({
         />
       </div>
       {isMermaid && showDiagram ? (
-        <MermaidDiagram code={code} loading={loading} onSvg={setMermaidSvg} />
+        <MermaidDiagram code={currentCode} loading={loading} onSvg={setMermaidSvg} />
       ) : renderLang === 'alphatab' && showDiagram ? (
         // alphaTex 是声明式记谱数据（非可执行代码），直接在父页渲染，无需沙箱 iframe
-        <AlphaTabScore code={code} loading={loading} onControls={setRenderControls} />
+        <AlphaTabScore code={currentCode} loading={loading} onControls={setRenderControls} />
       ) : renderLang === 'svg' && showDiagram ? (
         // SVG 是声明式标记（非可执行代码），直接在父页预览，无需沙箱 iframe
-        <SvgDiagram code={code} loading={loading} />
+        <SvgDiagram code={currentCode} loading={loading} />
       ) : renderLang && showDiagram ? (
         <RenderDiagram
-          code={code}
+          code={currentCode}
           lang={renderLang}
           loading={loading}
           onControls={setRenderControls}
           onCapture={setCapture}
+        />
+      ) : isDiagram ? (
+        // 可渲染块的代码页：直接编辑，编辑内容实时驱动上方预览
+        <textarea
+          className="md-code-editor"
+          aria-label={t('codeEditorLabel')}
+          spellCheck={false}
+          value={currentCode}
+          onChange={(event) => {
+            editedRef.current = true
+            setCurrentCode(event.target.value)
+          }}
         />
       ) : (
         <pre dangerouslySetInnerHTML={{ __html: renderedHtml }}></pre>

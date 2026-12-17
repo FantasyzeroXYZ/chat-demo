@@ -431,3 +431,25 @@
   overflow-y: hidden;
   max-width: 100%;
 }
+
+/* 可渲染块代码页：可编辑，实时更新预览；外观与只读代码块一致 */
+.md-code-editor {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 200px;
+  padding: 16px;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-markdown-code-block);
+  white-space: pre;
+  tab-size: 2;
+  resize: vertical;
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);
+  }
+}
