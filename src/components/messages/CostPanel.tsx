@@ -40,7 +40,6 @@ export const CostPanel = ({
         <div className={styles.headLeft}>
           <IconDataOutline16 />
           <span className={styles.title}>{title}</span>
-          <span className={styles.badge}>{t('usageFree')}</span>
         </div>
         <span className={styles.total}>
           {formatCost(cost.total)} <span className={styles.unit}>{t('usageYuan')}</span>

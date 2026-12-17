@@ -93,17 +93,17 @@ export const StyleButton = ({ sessionId }: { sessionId: string }) => {
 
   return (
     <>
-      {/* 会话顶部的风格切换：未选风格时显示通用标题，选中后显示风格名 */}
+      {/* 会话顶部的风格切换：图标按钮，与其它顶栏图标同规格；浮层里显示当前风格 */}
       <span ref={anchorRef} className={styles.anchor}>
-        <Button
-          variant={activeStyle ? 'primary' : 'outlined'}
-          size="s"
+        <IconButton
+          size="xl"
+          tone="primary"
+          icon={<IconEditOutline16 />}
+          tooltip={activeStyle ? activeStyle.name : t('styleTitle')}
+          tooltipPlacement="bottom"
           aria-expanded={open}
           onClick={() => (open ? close() : setOpen(true))}
-        >
-          <IconEditOutline16 />
-          {activeStyle ? activeStyle.name : t('styleTitle')}
-        </Button>
+        />
       </span>
       {open
         ? createPortal(

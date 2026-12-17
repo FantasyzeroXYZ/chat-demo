@@ -323,7 +323,6 @@ export const zh = {
   promptUse: '插入',
   promptEmpty: '暂无保存的提示词',
   usageTitle: '本轮消耗额度',
-  usageFree: '免费',
   usagePeakPricing: '按「高峰时段」价格计算',
   usageOffPeakPricing: '按「空闲时段」价格计算',
   usageOffPeakHint: '空闲时段 价格减半，错峰使用可减少消耗',

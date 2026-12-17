@@ -333,7 +333,6 @@ export const en = {
   promptUse: 'Insert',
   promptEmpty: 'No saved prompts yet',
   usageTitle: 'Cost for this turn',
-  usageFree: 'Free',
   usagePeakPricing: 'Calculated at peak-hour rates',
   usageOffPeakPricing: 'Calculated at off-peak rates',
   usageOffPeakHint: 'Off-peak rates are half price; use off-peak to save',
