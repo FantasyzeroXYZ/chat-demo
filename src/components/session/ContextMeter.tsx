@@ -92,6 +92,8 @@ export const ContextMeter = ({ session }: { session: Session }) => {
     <>
       <span ref={anchorRef} className={styles.anchor}>
         <IconButton
+          size="xl"
+          tone="primary"
           icon={<IconDataOutline16 />}
           tooltip={t('sessionUsageTitle')}
           tooltipPlacement="bottom"

@@ -4,6 +4,11 @@
   display: inline-flex;
 }
 
+.anchor svg {
+  width: 20px;
+  height: 20px;
+}
+
 .panel {
   position: fixed;
   z-index: 900;
