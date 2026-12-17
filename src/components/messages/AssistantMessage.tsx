@@ -18,6 +18,7 @@ import { ReadAloudButton } from './ReadAloudButton.js'
 import { CopyButton } from './CopyButton.js'
 import { MakeCardButton } from './MakeCardButton.js'
 import { UsageButton } from './UsageButton.js'
+import { CollectButton } from './CollectButton.js'
 import { ReplyArea } from './ReplyArea.js'
 import { useReplyView } from './useReplyView.js'
 import {
@@ -181,6 +182,7 @@ export const AssistantMessage = memo(function AssistantMessage({
             {responseText && !refused ? (
               <MakeCardButton front={prompt || responseText} back={responseText} source={source} />
             ) : null}
+            {responseText && !refused ? <CollectButton content={responseText} /> : null}
             <IconButton
               icon={<IconRefreshOutline16 />}
               tooltip={t('regenerate')}

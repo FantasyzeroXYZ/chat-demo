@@ -25,6 +25,7 @@ import { stopReadAloud } from '../services/speech/readAloud.js'
 import { CollapsedSider } from '../components/sider/CollapsedSider.js'
 import { closeMobileSider } from '../components/sider/mobileSiderState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
+import { AnkiCollectPanel } from '../components/anki/AnkiCollectPanel.js'
 import styles from './App.module.css'
 
 export const App = () => {
@@ -136,6 +137,7 @@ export const App = () => {
       </div>
       <SettingsDialog />
       <Toast />
+      <AnkiCollectPanel />
     </>
   )
 }

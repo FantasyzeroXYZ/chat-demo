@@ -23,6 +23,7 @@ import { SvgDiagram, svgDownloadName } from './SvgDiagram.js'
 import { MermaidDiagram } from './MermaidDiagram.js'
 import { RenderDiagram, type RenderControls, type RenderLang } from './RenderDiagram.js'
 import { MakeCardButton } from '../messages/MakeCardButton.js'
+import { CollectButton } from '../messages/CollectButton.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
@@ -186,6 +187,7 @@ const CodeInfoRow = ({
             <MakeCardButton front={code} back={code} />
           </>
         ) : null}
+        <CollectButton content={code} />
         {mermaidSvg ? (
           <IconButton
             icon={<IconDownloadOutline16 />}

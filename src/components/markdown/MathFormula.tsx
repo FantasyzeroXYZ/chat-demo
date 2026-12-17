@@ -3,6 +3,7 @@ import { useTranslate } from '../../i18n/index.js'
 import { ensureKatex, type Katex } from '../../services/markdown/katex.js'
 import { CopyButton } from '../messages/CopyButton.js'
 import { MakeCardButton } from '../messages/MakeCardButton.js'
+import { CollectButton } from '../messages/CollectButton.js'
 
 /** renderToString 外层包裹的标签，组件自己渲染外层，这里切掉 */
 const KATEX_WRAPPER = {
@@ -69,6 +70,7 @@ export const MathBlock = memo(function MathBlock({ value }: { value: string }) {
           </button>
         </div>
         <div className="md-code-block-actions">
+          <CollectButton content={value} />
           <CopyButton text={value} />
           <MakeCardButton front={value} back={value} />
         </div>
