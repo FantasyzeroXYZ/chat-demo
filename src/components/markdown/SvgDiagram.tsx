@@ -1,10 +1,10 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
-import { showToast } from '../base/toastState.js'
 
 /**
  * SVG 声明式标记的父页预览：不需要沙箱 iframe。
- * 用 blob URL 交给 <img> 渲染（浏览器原生 SVG 渲染，不执行脚本），并提供下载为 .svg。
+ * 用 blob URL 交给 <img> 渲染（浏览器原生 SVG 渲染，不执行脚本）。
+ * 下载按钮在代码块标题栏，与其它操作按钮同规格。
  */
 export const SvgDiagram = memo(function SvgDiagram({
   code,
@@ -47,29 +47,6 @@ export const SvgDiagram = memo(function SvgDiagram({
   return (
     <div className="md-svg-preview">
       <img className="md-svg-image" src={url ?? undefined} alt={t('renderTabSvg')} />
-      <button
-        type="button"
-        className="md-svg-download"
-        onClick={async () => {
-          if (!url) {
-            return
-          }
-          try {
-            const response = await fetch(url)
-            const blob = await response.blob()
-            const downloadUrl = URL.createObjectURL(blob)
-            const link = document.createElement('a')
-            link.href = downloadUrl
-            link.download = 'image.svg'
-            link.click()
-            URL.revokeObjectURL(downloadUrl)
-          } catch {
-            showToast({ key: 'svgDownloadFailed' })
-          }
-        }}
-      >
-        {t('svgDownload')}
-      </button>
     </div>
   )
 })

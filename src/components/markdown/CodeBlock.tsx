@@ -11,6 +11,7 @@ import {
   IconCameraOutline16,
   IconCheckOutline16,
   IconCopyOutline16,
+  IconDownloadOutline16,
   IconPlayOutline16,
   IconRecordOutline16,
 } from '../base/icons.js'
@@ -65,6 +66,7 @@ const CodeInfoRow = ({
   isRender,
   isAbc,
   isAlphaTab,
+  isSvg,
   isAnimated,
   recording,
   onToggleRecording,
@@ -81,6 +83,8 @@ const CodeInfoRow = ({
   isAbc?: boolean
   /** alphaTab 乐谱：播放走运行时页 alphaSynth */
   isAlphaTab?: boolean
+  /** SVG：标题栏右侧提供下载按钮 */
+  isSvg?: boolean
   /** 画布动画格式：支持录制 */
   isAnimated?: boolean
   recording?: boolean
@@ -143,6 +147,26 @@ const CodeInfoRow = ({
                 icon={<IconRecordOutline16 />}
                 tooltip={recording ? t('renderRecordStop') : t('renderRecord')}
                 onClick={onToggleRecording}
+              />
+            ) : null}
+            {isSvg ? (
+              <IconButton
+                icon={<IconDownloadOutline16 />}
+                tooltip={t('svgDownload')}
+                onClick={() => {
+                  try {
+                    const url = URL.createObjectURL(
+                      new Blob([code], { type: 'image/svg+xml;charset=utf-8' })
+                    )
+                    const link = document.createElement('a')
+                    link.href = url
+                    link.download = 'image.svg'
+                    link.click()
+                    URL.revokeObjectURL(url)
+                  } catch {
+                    showToast({ key: 'svgDownloadFailed' })
+                  }
+                }}
               />
             ) : null}
             <MakeCardButton front={code} back={code} />
@@ -256,6 +280,7 @@ export const CodeBlock = memo(function CodeBlock({
           isRender={renderLang !== null}
           isAbc={renderLang === 'abc'}
           isAlphaTab={renderLang === 'alphatab'}
+          isSvg={renderLang === 'svg'}
           isAnimated={
             renderLang === 'p5' ||
             renderLang === 'three' ||
