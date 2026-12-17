@@ -191,7 +191,12 @@ export const AssistantMessage = memo(function AssistantMessage({
                 regenerateReply(sessionId, message.id)
               }}
             />
-            <UsageButton usage={message.usage} model={message.model} sessionId={sessionId} />
+            <UsageButton
+              usage={message.usage}
+              model={message.model}
+              createdAt={message.createdAt}
+              sessionId={sessionId}
+            />
           </div>
           {isLast && canContinueReply(message) ? (
             <Button

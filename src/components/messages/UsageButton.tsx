@@ -22,14 +22,16 @@ import styles from './UsageButton.module.css'
 export const UsageButton = ({
   usage,
   model,
+  createdAt,
   sessionId,
 }: {
   usage: MessageUsage | undefined
   model: ChatModel | null
+  createdAt: number
   sessionId: string
 }) => {
   const t = useTranslate()
-  const cost = calcUsageCost(usage, model)
+  const cost = calcUsageCost(usage, model, createdAt)
   const [open, setOpen] = useState(false)
   const { anchorRef, floatingRef, position } = useAnchoredPosition<HTMLSpanElement, HTMLDivElement>(
     open,
@@ -89,8 +91,12 @@ export const UsageButton = ({
                 </div>
                 <span className={styles.total}>{formatCost(cost.total)}</span>
               </div>
-              <div className={styles.sub}>{t('usagePeakPricing')}</div>
-              <div className={styles.notice}>{t('usageOffPeakHint')}</div>
+              <div className={styles.sub}>
+                {t(cost.peak ? 'usagePeakPricing' : 'usageOffPeakPricing')}
+              </div>
+              <div className={styles.notice}>
+                {t(cost.peak ? 'usageOffPeakHint' : 'usagePeakHint')}
+              </div>
               {group(t('usageCacheHit'), cost.cacheRead)}
               {group(t('usageCacheMiss'), cost.cacheMiss)}
               {group(t('usageOutput'), cost.output)}
