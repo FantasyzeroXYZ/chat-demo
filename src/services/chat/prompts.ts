@@ -153,8 +153,8 @@ board.create('circle', [p, q])
   svg: `### \`\`\`svg —— 矢量图（SVG）
 输出完整的 SVG 源码，必须是合法的 <svg> 根元素（含 xmlns="http://www.w3.org/2000/svg"、viewBox 与宽高），可用 rect/circle/path/text/linearGradient 等元素与内联样式绘制图标、示意图、图表、插画。不要输出 HTML 外壳、Markdown 或 JS，只输出 SVG 本身；不要引用外部图片/字体，确保离线可显示。
 
-示例：
-\`\`\`svg
+示例（注意语言标签后附的名称）：
+\`\`\`svg 渐变问候卡片
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="480" height="240">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#6172d6"/><stop offset="1" stop-color="#9aa8f0"/>
@@ -180,6 +180,8 @@ export const getSystemPrompt = (sessionId?: string | null): string => {
     enabled.length === 1
       ? '用户开启了可渲染代码块，当用户要求可视化时可输出下列格式，前端会自动渲染；未列出的格式不要输出。'
       : `用户开启了 ${enabled.length} 种可渲染代码块，当用户要求可视化时选择最合适的一种输出，前端会自动渲染；未列出的格式不要输出。`
+  const naming =
+    '\n\n每个可渲染代码块都必须在语言标签后附一个简短名称（2–20 字，概括内容，不含路径或特殊符号），例如 ` ```mermaid 登录流程`、` ```svg 渐变卡片`、` ```echarts 销售图表`。该名称作为预览名称与下载文件名，前端不显示则无法正确命名下载。'
   const sections = enabled.map((format) => RENDER_SECTIONS[format]).join('\n\n')
-  return `${prompt}\n\n## 可渲染代码块\n\n${intro}\n\n${sections}`
+  return `${prompt}\n\n## 可渲染代码块\n\n${intro}${naming}\n\n${sections}`
 }

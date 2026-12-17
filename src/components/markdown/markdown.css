@@ -414,20 +414,42 @@
   object-fit: contain;
 }
 
-.md-svg-download {
-  position: absolute;
-  right: 20px;
-  bottom: 20px;
-  padding: 6px 12px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-primary);
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
+
+/* 数学公式预览块（与代码块同款标题栏） */
+.md-code-block-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
 }
 
-.md-svg-download:hover {
-  border-color: var(--dsw-alias-brand-primary);
+.math-preview {
+  display: block;
+  padding: 16px;
+  text-align: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
+/* 可渲染块代码页：可编辑，实时更新预览；外观与只读代码块一致 */
+.md-code-editor {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 200px;
+  padding: 16px;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-markdown-code-block);
+  white-space: pre;
+  tab-size: 2;
+  resize: vertical;
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);
+  }
 }

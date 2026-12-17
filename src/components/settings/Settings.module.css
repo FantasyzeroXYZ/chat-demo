@@ -641,3 +641,22 @@
     max-width: 100%;
   }
 }
+
+.aboutTitle {
+  padding: 8px 0 2px;
+  font: var(--dsw-font-s-strong-16);
+  color: var(--dsw-alias-label-primary);
+}
+
+.aboutLink {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-brand-primary);
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
