@@ -106,8 +106,13 @@ const CodeInfoRow = ({
       const link = document.createElement('a')
       link.href = url
       link.download = filename
+      link.style.display = 'none'
+      // 挂到 DOM 再点，兼容要求链接已挂载的浏览器；下载是异步启动的，
+      // 必须延迟释放 blob URL，否则浏览器还没读完内容就已被 revoke，文件会空白/破损。
+      document.body.appendChild(link)
       link.click()
-      URL.revokeObjectURL(url)
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 10_000)
     } catch {
       showToast({ key: 'svgDownloadFailed' })
     }
